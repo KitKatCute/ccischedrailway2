@@ -11,7 +11,7 @@
 // After deploying the backend on Railway, replace the placeholder below with
 // its public URL (keep the trailing "/api"), e.g.
 //   "https://ccisched-backend.up.railway.app/api"
-const PRODUCTION_API_URL = "https://backend-production-35dd.up.railway.app/api";
+const PRODUCTION_API_URL = "https://ccischedrailway2-production.up.railway.app/api";
 const IS_LOCAL_HOST = ["localhost", "127.0.0.1", ""].includes(window.location.hostname);
 const API_BASE = window.API_BASE || (IS_LOCAL_HOST ? "http://localhost:5000/api" : PRODUCTION_API_URL);
 
@@ -176,6 +176,42 @@ async function deleteSlot(slotId) {
 }
 
 // ─────────────────────────────────────────────
+//  PREFERRED COURSES (Faculty)
+// ─────────────────────────────────────────────
+async function getMyPreferredCourses() {
+  return apiFetch("/preferred-courses");
+}
+
+async function savePreferredCourses(courses) {
+  return apiFetch("/preferred-courses", {
+    method: "POST",
+    body: JSON.stringify({ courses }),
+  });
+}
+
+async function finalizePreferredCourses() {
+  return apiFetch("/preferred-courses/finalize", { method: "POST" });
+}
+
+// ─────────────────────────────────────────────
+//  PREFERRED COURSES (Chairperson)
+// ─────────────────────────────────────────────
+async function getAllPreferredCoursesSubmissions() {
+  return apiFetch("/preferred-courses/all");
+}
+
+async function deletePreferredCoursesSubmission(submissionId) {
+  return apiFetch(`/preferred-courses/${submissionId}`, { method: "DELETE" });
+}
+
+async function updatePreferredCoursesStatus(submissionId, status) {
+  return apiFetch(`/preferred-courses/${submissionId}/status`, {
+    method: "POST",
+    body: JSON.stringify({ status }),
+  });
+}
+
+// ─────────────────────────────────────────────
 //  AVAILABILITY (Chairperson)
 // ─────────────────────────────────────────────
 async function getAllSubmissions() {
@@ -263,6 +299,10 @@ async function clearAllNotifications() {
 // ─────────────────────────────────────────────
 async function getMySchedule() {
   return apiFetch("/schedule");
+}
+
+async function getMyTeachingAssignments() {
+  return apiFetch("/schedule/my-assignments");
 }
 
 async function getFacultyLoads() {
@@ -470,6 +510,13 @@ const API = {
   getAllSubmissions,
   getSubmission,
   deleteSubmission,
+  // Preferred Courses
+  getMyPreferredCourses,
+  savePreferredCourses,
+  finalizePreferredCourses,
+  getAllPreferredCoursesSubmissions,
+  deletePreferredCoursesSubmission,
+  updatePreferredCoursesStatus,
   // Review
   approveSubmission,
   rejectSubmission,
@@ -483,6 +530,7 @@ const API = {
   clearAllNotifications,
   // Schedule
   getMySchedule,
+  getMyTeachingAssignments,
   getFacultyLoads,
   getFacultySchedule,
   publishSchedule,
