@@ -204,6 +204,13 @@ async function deletePreferredCoursesSubmission(submissionId) {
   return apiFetch(`/preferred-courses/${submissionId}`, { method: "DELETE" });
 }
 
+async function updatePreferredCoursesStatus(submissionId, status) {
+  return apiFetch(`/preferred-courses/${submissionId}/status`, {
+    method: "POST",
+    body: JSON.stringify({ status }),
+  });
+}
+
 // ─────────────────────────────────────────────
 //  AVAILABILITY (Chairperson)
 // ─────────────────────────────────────────────
@@ -509,6 +516,7 @@ const API = {
   finalizePreferredCourses,
   getAllPreferredCoursesSubmissions,
   deletePreferredCoursesSubmission,
+  updatePreferredCoursesStatus,
   // Review
   approveSubmission,
   rejectSubmission,

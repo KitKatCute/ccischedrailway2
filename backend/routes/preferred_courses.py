@@ -10,6 +10,7 @@ DELETE /api/preferred-courses/<submission_id>     — delete a submission
 
 Chairperson-facing (read):
 GET    /api/preferred-courses/all                 — all submissions for active semester
+POST   /api/preferred-courses/<submission_id>/status — approve / reject a submission
 """
 
 from __future__ import annotations
@@ -299,3 +300,47 @@ def delete_submission(submission_id: int):
     db.session.delete(sub)
     db.session.commit()
     return jsonify({"message": "Submission deleted."}), 200
+
+
+# ── Chairperson: approve / reject a submission ─
+@preferred_courses_bp.post("/<int:submission_id>/status")
+@login_required
+@role_required("chairperson")
+def update_submission_status(submission_id: int):
+    """
+    Body: { "status": "approved" | "rejected" }
+
+    Only submissions that have been finalized (submitted / approved / rejected)
+    can be reviewed; a draft ('pending') cannot.
+    """
+    body       = request.get_json(silent=True) or {}
+    new_status = (body.get("status") or "").strip().lower()
+
+    if new_status not in ("approved", "rejected"):
+        return jsonify({"error": "Status must be 'approved' or 'rejected'."}), 400
+
+    sub = db.session.get(PreferredCourseSubmission, submission_id)
+    if not sub:
+        return jsonify({"error": "Submission not found."}), 404
+    if not in_scope(current_user(), sub.faculty):
+        return jsonify({"error": "Forbidden: this faculty belongs to another department."}), 403
+    if sub.status not in ("submitted", "approved", "rejected"):
+        return jsonify({
+            "error": f"Submission status is '{sub.status}' — only finalized submissions can be reviewed."
+        }), 409
+
+    sub.status = new_status
+
+    sem = db.session.get(Semester, sub.semester_id)
+    sem_label = f"{sem.semester_term} Semester AY {sem.academic_year}" if sem else "current semester"
+    verb = "approved" if new_status == "approved" else "rejected"
+
+    _notify(
+        user_id    = sub.faculty_id,
+        notif_type = f"preferred_courses_{verb}",
+        title      = f"Preferred Courses {verb.capitalize()}",
+        message    = f"Your preferred courses for the {sem_label} were {verb} by the Chairperson.",
+    )
+
+    db.session.commit()
+    return jsonify({"message": f"Submission {verb}.", "submission": sub.to_dict()}), 200
