@@ -6,6 +6,7 @@
 let allCourses = [];
 let selectedCourses = [];
 let submissionData = null;
+let searchQuery = '';
 
 // ─────────────────────────────────────────────
 //  TRACK FILTERING (IT / CS / general)
@@ -36,10 +37,19 @@ async function loadData() {
     // IT faculty only see IT + general subjects; CS faculty only see CS + general subjects.
     const me = await API.getCurrentUser();
     const track = facultyTrack(me?.user?.department);
-    allCourses = everyCourse.filter(c => courseAllowedForTrack(c, track));
-
-    // Load existing submission
+    // Load existing submission (also tells us the active semester + its offered courses)
     submissionData = await API.getMyPreferredCourses();
+
+    // Only active courses offered in the current semester (1st sem shows 1st sem
+    // courses and hides 2nd sem ones, and vice versa).
+    const offered = new Set(submissionData?.offered_course_ids || []);
+    const hasSemester = !!submissionData?.semester;
+    allCourses = everyCourse.filter(c =>
+      courseAllowedForTrack(c, track) &&
+      c.is_active !== false &&
+      (!hasSemester || offered.has(c.id))
+    );
+    renderSemesterNote(submissionData?.semester);
     
     // If there's an existing submission, load the courses
     if (submissionData.courses && submissionData.courses.length > 0) {
@@ -86,15 +96,35 @@ function updateStatusBadge() {
   }
 }
 
+function renderSemesterNote(sem) {
+  const el = document.getElementById('semesterNote');
+  if (!el) return;
+  // Term text comes straight from the semester record, e.g. "1st Term"
+  const term = String(sem?.semester_term || '').trim();
+  el.textContent = term ? `(showing ${term} courses only)` : '';
+}
+
 function renderCourseDropdown() {
   const select = document.getElementById('courseSelect');
   if (!select) return;
 
-  // Filter out already selected courses
+  // Hide already selected courses, then apply the search text
   const selectedIds = new Set(selectedCourses.map(c => c.course_id));
-  const availableCourses = allCourses.filter(c => !selectedIds.has(c.id));
+  const q = searchQuery.trim().toLowerCase();
+  const availableCourses = allCourses.filter(c =>
+    !selectedIds.has(c.id) &&
+    (!q || `${c.code} ${c.title}`.toLowerCase().includes(q))
+  );
 
-  select.innerHTML = '<option value="">-- Select a course --</option>';
+  select.innerHTML = '';
+  if (!availableCourses.length) {
+    const empty = document.createElement('option');
+    empty.value = '';
+    empty.disabled = true;
+    empty.textContent = q ? 'No courses match your search' : 'No more courses available this semester';
+    select.appendChild(empty);
+    return;
+  }
   availableCourses.forEach(course => {
     const option = document.createElement('option');
     option.value = course.id;
@@ -245,12 +275,18 @@ function handleDragEnd() {
 // ─────────────────────────────────────────────
 //  ACTIONS
 // ─────────────────────────────────────────────
+function prefsLocked() {
+  const st = submissionData?.submission?.status;
+  return st === 'submitted' || st === 'approved';
+}
+
 function addCourse() {
+  if (prefsLocked()) { alert('Your preferred courses were already submitted.'); return; }
   const select = document.getElementById('courseSelect');
   const courseId = parseInt(select.value);
   
   if (!courseId) {
-    alert('Please select a course from the dropdown.');
+    alert('Please select a course from the list.');
     return;
   }
 
@@ -265,7 +301,7 @@ function addCourse() {
     preference_rank: nextRank
   });
 
-  // Reset dropdown
+  // Reset selection (keep the search text so several matches can be added)
   select.value = '';
 
   renderCourseDropdown();
@@ -273,6 +309,7 @@ function addCourse() {
 }
 
 function removeCourse(courseId) {
+  if (prefsLocked()) { alert('Your preferred courses were already submitted.'); return; }
   selectedCourses = selectedCourses.filter(c => c.course_id !== courseId);
   
   // Re-index preference ranks
@@ -315,15 +352,27 @@ async function submitPreferredCourses() {
   }
 }
 
+// Used by add-availability.html, where one button submits availability + preferences
+window.PreferredCourses = {
+  isLocked: prefsLocked,
+  count: () => selectedCourses.length,
+  saveDraft: () => API.savePreferredCourses(selectedCourses),
+  finalize: () => API.finalizePreferredCourses(),
+  ready: null,   // set below: resolves once the course list has loaded
+};
+
 // ─────────────────────────────────────────────
 //  EVENT LISTENERS
 // ─────────────────────────────────────────────
 document.getElementById('addCourseBtn')?.addEventListener('click', addCourse);
+document.getElementById('courseSelect')?.addEventListener('dblclick', addCourse);
+document.getElementById('courseSearch')?.addEventListener('input', (e) => {
+  searchQuery = e.target.value;
+  renderCourseDropdown();
+});
 document.getElementById('submitBtn')?.addEventListener('click', submitPreferredCourses);
 
 // ─────────────────────────────────────────────
 //  INIT
 // ─────────────────────────────────────────────
-(async function init() {
-  await loadData();
-})();
+window.PreferredCourses.ready = loadData();

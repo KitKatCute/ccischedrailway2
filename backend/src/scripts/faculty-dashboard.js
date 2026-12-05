@@ -277,6 +277,7 @@ function renderAvailStatBadge() {
 // ─────────────────────────────────────────────
 const TERM_LABEL = { '1st': '1st Sem', '2nd': '2nd Sem', 'summer': 'Summer' };
 const TERM_LONG  = { '1st': '1st Semester', '2nd': '2nd Semester', 'summer': 'Summer' };
+const TERM_STAT  = { '1st': '1st', '2nd': '2nd', 'summer': 'Summer' };
 const setText = (id, value) => { const el = document.getElementById(id); if (el) el.textContent = value; };
 
 function renderSemester() {
@@ -299,7 +300,8 @@ function renderSemester() {
   setText('availCardSub', `${short} · AY ${ay.replace('-', '–')}`);
   setText('semStatValue', short);
   setText('semStatBadge', `AY ${ayShort}`);
-  // setText('termStat',     short); // Removed - don't show term in profile card
+  // Profile card is narrow, so show just "1st" / "2nd" / "Summer" (label says "Semester")
+  setText('termStat', TERM_STAT[term] || String(sem.semester_term || '—'));
 }
 
 // Same counting rules as teaching-assignments.js so both pages always agree:
@@ -334,6 +336,10 @@ function renderSlotList() {
   const slots = AvailabilityUtils.sortSlots
     ? AvailabilityUtils.sortSlots(availabilityData?.submission?.slots || [])
     : (availabilityData?.submission?.slots || []);
+  // Profile card "Slots" stat. renderSlots() used to set this, but it returns
+  // early because the dashboard has no #slotsContainer, so set it here.
+  // availabilityData is null only if the fetch failed — show a dash, not a false 0.
+  setText('slotCountStat', availabilityData ? String(slots.length) : '—');
   if (!slots.length) {
     box.innerHTML = '<p class="upcoming__empty" style="font-size:.72rem;opacity:.7;">No availability added yet.</p>';
     return;
@@ -362,4 +368,3 @@ function renderSlotList() {
   renderSemester();
   renderAssignments();
 })();
-

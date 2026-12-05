@@ -87,18 +87,23 @@ function buildTable() {
   if (!tbody) return;
   tbody.innerHTML = '';
 
-  let savedDayIndices = [];
-  let savedTimes      = [];
-
+  // Cells to pre-tick: the slot being edited, or (add mode) everything already
+  // saved, so editing starts from what the Chairperson currently has.
+  const savedCells = new Set();
+  const slotsToLoad = [];
   if (isEdit && slotNum) {
     const slots = storedSlots();
     const idx   = findEditedSlot(slots);
-    const range = idx !== -1 && AvailabilityUtils.slotRange(slots[idx]);
-    if (range) {
-      savedDayIndices = slots[idx].day_indices || [];
-      savedTimes      = AvailabilityUtils.blocksWithin(range);
-    }
+    if (idx !== -1) slotsToLoad.push(slots[idx]);
+  } else if (!isEdit) {
+    slotsToLoad.push(...storedSlots());
   }
+  slotsToLoad.forEach(slot => {
+    const range = AvailabilityUtils.slotRange(slot);
+    if (!range) return;
+    AvailabilityUtils.blocksWithin(range).forEach(t =>
+      (slot.day_indices || []).forEach(d => savedCells.add(`${d}|${t}`)));
+  });
 
   TIME_SLOTS.forEach((timeSlot) => {
     const tr = document.createElement('tr');
@@ -113,7 +118,7 @@ function buildTable() {
       cb.type = 'checkbox';
       cb.setAttribute('aria-label', `${timeSlot} ${DAY_NAMES[colIdx]}`);
 
-      if (isEdit && savedDayIndices.includes(colIdx) && savedTimes.includes(timeSlot)) {
+      if (savedCells.has(`${colIdx}|${timeSlot}`)) {
         cb.checked = true;
       }
 
@@ -140,8 +145,9 @@ function applyFinalizedLock() {
     sel.disabled = true;
   });
 
-  const footer = document.querySelector('.af-card__footer');
+  const footer = document.getElementById('availFooter') || document.querySelector('.af-card__footer');
   if (footer) {
+    footer.hidden = false;
     footer.innerHTML = `
       <div class="af-locked-notice">
         <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
@@ -243,34 +249,68 @@ function selectionsToSlots(selections) {
 const addBtn = document.getElementById('addBtn');
 if (addBtn) {
   addBtn.addEventListener('click', async () => {
-    if (isFinalized()) {
-      alert('Your availability has been finalized and can no longer be changed.');
-      return;
-    }
-    const selections = gatherSelections();
-    if (!selections.length) {
-      alert('Please select at least one time slot before adding.');
-      return;
-    }
-    const newSlots = selectionsToSlots(selections);
+    const prefs = window.PreferredCourses;   // present on the combined page
+    if (prefs?.ready) await prefs.ready;
 
-    // Re-read what's stored so we append to the latest version
-    let sub;
+    const availLocked = isFinalized();
+    const prefsLocked = !!prefs?.isLocked();
+
+    if (availLocked && (!prefs || prefsLocked)) {
+      alert('Your availability and preferences were already submitted.');
+      return;
+    }
+
+    // ── 1. Validate everything before saving anything ──
+    let payloadSlots = null;
+    if (!availLocked) {
+      const selections = gatherSelections();
+      if (!selections.length) {
+        alert('Please tick your availability in the timetable first.');
+        return;
+      }
+      // Any days and hours are fine (different hours per day, gaps between times).
+      // Each run of ticked times is stored as its own slot but shown as one availability.
+      const newSlots = selectionsToSlots(selections);
+      payloadSlots = newSlots.map((sl, i) => AvailabilityUtils.toPayload(sl, i + 1));
+    }
+    if (prefs && !prefsLocked && prefs.count() === 0) {
+      alert('Please add at least one preferred course below.');
+      return;
+    }
+
+    const what = prefs ? 'availability and preferred courses' : 'availability';
+    if (!window.confirm(`Submit your ${what}? The chairperson will be notified and you will not be able to edit them afterwards.`)) return;
+
+    addBtn.disabled = true;
+    const label = addBtn.innerHTML;
+    addBtn.textContent = 'Submitting...';
+
+    let step = 'availability';
     try {
-      sub = await fetchAvailability();
+      // Latest saved state must still allow changes before replacing it
+      if (!availLocked) {
+        await fetchAvailability();
+        if (isFinalized()) throw new Error('Your availability has been finalized and can no longer be changed.');
+        await API.saveAvailability(payloadSlots);        // replaces any earlier slots
+      }
+      if (prefs && !prefsLocked) {
+        step = 'preferred courses';
+        await prefs.saveDraft();
+      }
+      if (!availLocked) {
+        step = 'availability';
+        await API.finalizeAvailability();
+      }
+      if (prefs && !prefsLocked) {
+        step = 'preferred courses';
+        await prefs.finalize();
+      }
+      alert(`Your ${what} were submitted successfully!`);
+      window.location.href = prefs ? 'dashboard.html' : 'submit-preferred-courses.html';
     } catch (err) {
-      alert('Could not load your current availability: ' + err.message);
-      return;
-    }
-
-    const apiSlots = [...AvailabilityUtils.sortSlots(sub?.slots), ...newSlots]
-      .map((s, i) => AvailabilityUtils.toPayload(s, i + 1));
-
-    try {
-      await API.saveAvailability(apiSlots);
-      window.location.href = 'dashboard.html';
-    } catch (err) {
-      alert('Failed to save: ' + err.message);
+      alert(`Could not submit your ${step}: ${err.message}`);
+      addBtn.disabled = false;
+      addBtn.innerHTML = label;
     }
   });
 }

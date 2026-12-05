@@ -67,7 +67,7 @@ async function loadSubmissions() {
           ? new Date(s.submitted_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
           : null,
         submittedAtRaw: s.submitted_at,
-        slotCount:     AvailabilityUtils.buildSlotCards(s.slots || [], { merge: true }).length,
+        slotCount:     AvailabilityUtils.buildSlotCards(s.slots || [], { merge: true }).length ? 1 : 0,  // always one combined availability
         courses:       [],
       }));
     } else {
@@ -190,6 +190,11 @@ let filteredSubmissions = [];
 // ─────────────────────────────────────────────
 //  RENDER ROWS WITH PAGINATION
 // ─────────────────────────────────────────────
+// Availability tab → 1 combined availability (or 0); Preferred Courses tab → number of ranked courses
+function rowCount(f) {
+  return activeTab === 'preferredCourses' ? (f.courses || []).length : f.slotCount;
+}
+
 function renderTable(filter = 'all', query = '', sort = 'name') {
   const body    = document.getElementById('csBody');
   const countEl = document.getElementById('csCount');
@@ -237,7 +242,7 @@ function renderTable(filter = 'all', query = '', sort = 'name') {
       </div>
       <span class="cs-row__type">${f.type}</span>
       <div class="cs-row__slots">
-        <span class="cs-slot-count ${f.slotCount === 0 ? 'cs-slot-count--zero' : ''}">${f.slotCount}</span>
+        <span class="cs-slot-count ${rowCount(f) === 0 ? 'cs-slot-count--zero' : ''}">${rowCount(f)}</span>
       </div>
       <div class="cs-row__status">${statusBadge(f.status)}</div>
       <span class="cs-row__date">${f.submittedDate || '—'}</span>
@@ -364,7 +369,7 @@ function renderTableCurrentPage() {
       </div>
       <span class="cs-row__type">${f.type}</span>
       <div class="cs-row__slots">
-        <span class="cs-slot-count ${f.slotCount === 0 ? 'cs-slot-count--zero' : ''}">${f.slotCount}</span>
+        <span class="cs-slot-count ${rowCount(f) === 0 ? 'cs-slot-count--zero' : ''}">${rowCount(f)}</span>
       </div>
       <div class="cs-row__status">${statusBadge(f.status)}</div>
       <span class="cs-row__date">${f.submittedDate || '—'}</span>

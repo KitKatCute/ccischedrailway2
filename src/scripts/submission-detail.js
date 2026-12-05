@@ -84,7 +84,27 @@ function initials(name) {
 // Count total availability cells across all slots
 function totalCells(slots) {
   return slots.reduce((sum, s) =>
-    sum + (s.dayIndices || []).length * (s.times || []).length, 0);
+    sum + (s.cells ? s.cells.size : (s.dayIndices || []).length * (s.times || []).length), 0);
+}
+
+// Fold every stored slot into ONE availability: a cell is ticked when any
+// stored slot covers that day + time (so hours may differ from day to day).
+function mergeToSingle(cards) {
+  if (!cards.length) return null;
+  const cells = new Set(), days = new Set(), labels = new Set();
+  cards.forEach(c => {
+    labels.add(c.timeLabel);
+    (c.dayIndices || []).forEach(d => {
+      days.add(d);
+      (c.times || []).forEach(t => cells.add(`${d}|${t}`));
+    });
+  });
+  return {
+    cells,
+    dayIndices: [...days].sort((a, b) => a - b),
+    times: [],
+    timeLabel: labels.size === 1 ? [...labels][0] : '',   // one shared window → show it
+  };
 }
 
 // Unique days covered
@@ -155,7 +175,7 @@ async function loadSubmission() {
     submitted:     sub.status !== 'pending',         // finalized by the faculty
     submittedDate: formatDate(sub.submitted_at),
     remarks:       sub.remarks,
-    slots:         cards,
+    slots:         (merged => merged ? [merged] : [])(mergeToSingle(cards)),
     preference:    summarizePreferredTime(cards),
     semester:      semesterLabels(sem),
     // "Current" = belongs to the active semester
@@ -311,11 +331,9 @@ function renderSlots() {
     return `<th class="sd-table__th${cls}">${day.toUpperCase()}</th>`;
   }).join('');
 
-  faculty.slots.forEach((slot, idx) => {
-    const slotNum      = idx + 1;
+  faculty.slots.forEach((slot) => {
     const dayIndices   = slot.dayIndices || [];
-    const checkedTimes = slot.times      || [];
-    const timeLabel    = slot.timeLabel  || '—';
+    const timeLabel    = slot.timeLabel  || '';
 
     // Day pills
     const dayPillsHTML = DAY_LABELS.map((lbl, i) => {
@@ -325,10 +343,8 @@ function renderSlots() {
 
     // Timetable rows
     const rowsHTML = TIME_SLOTS.map(timeSlot => {
-      const timeChecked = checkedTimes.includes(timeSlot);
-
       const dayCells = DAY_FULL.map((_, colIdx) => {
-        const checked = timeChecked && dayIndices.includes(colIdx);
+        const checked = slot.cells.has(`${colIdx}|${timeSlot}`);
         return `<td><div class="sd-cell sd-cell--${checked ? 'checked' : 'empty'}"></div></td>`;
       }).join('');
 
@@ -340,19 +356,19 @@ function renderSlots() {
     card.innerHTML = `
       <div class="sd-slot__header">
         <div class="sd-slot__header-left">
-          <span class="sd-slot__num">SLOT ${slotNum}</span>
-          <span class="sd-slot__time-badge">
+          <span class="sd-slot__num">AVAILABILITY</span>
+          ${timeLabel ? `<span class="sd-slot__time-badge">
             <svg width="12" height="12" viewBox="0 0 14 14" fill="none">
               <circle cx="7" cy="7" r="5.5" stroke="white" stroke-width="1.4"/>
               <path d="M7 4V7L9.5 9" stroke="white" stroke-width="1.4" stroke-linecap="round"/>
             </svg>
             ${esc(timeLabel)}
-          </span>
+          </span>` : ''}
           <div class="sd-slot__days-row">${dayPillsHTML}</div>
         </div>
         <div class="sd-slot__meta">
           <span class="sd-slot__cell-count">
-            ${(dayIndices.length * checkedTimes.length)} availability blocks
+            ${slot.cells.size} availability blocks
           </span>
         </div>
       </div>
@@ -645,6 +661,54 @@ function showLoadError(message) {
 }
 
 // ─────────────────────────────────────────────
+//  PREFERRED COURSES (submitted together with the availability)
+// ─────────────────────────────────────────────
+async function renderPreferredCourses() {
+  const el = document.getElementById('sdPrefs');
+  if (!el) return;
+  el.innerHTML = '';
+  // The preferred-courses list only covers the active semester
+  if (faculty.statusLabel !== 'Current Submission') return;
+
+  let sub = null, courseMap = {};
+  try {
+    const [res, courses] = await Promise.all([
+      API.getAllPreferredCoursesSubmissions(),
+      API.getCourses().catch(() => []),
+    ]);
+    sub = (res.submissions || []).find(s => s.faculty_id === faculty.facultyId) || null;
+    courses.forEach(c => { courseMap[c.id] = c; });
+  } catch (err) {
+    console.error('[SubmissionDetail] Preferred courses failed:', err);
+    return;
+  }
+
+  const submitted = sub && sub.status !== 'pending';
+  const rows = submitted
+    ? [...(sub.courses || [])].sort((a, b) => a.preference_rank - b.preference_rank).map((item, i) => {
+        const c = courseMap[item.course_id];
+        return `
+          <div style="display:flex;align-items:center;gap:1rem;padding:0.85rem 1.1rem;background:#fff;border-radius:8px;border:1.5px solid #e0e0e0;">
+            <div style="display:flex;align-items:center;justify-content:center;min-width:34px;height:34px;background:#800000;color:#fff;border-radius:50%;font-weight:700;font-size:0.9rem;flex-shrink:0;">${i + 1}</div>
+            <div style="flex:1;min-width:0;">
+              <p style="font-weight:600;font-size:0.92rem;color:#333;margin:0 0 0.2rem;">${esc(item.course_code || c?.code || 'N/A')}</p>
+              <p style="font-size:0.82rem;color:#666;margin:0;">${esc(c?.title || '')}</p>
+            </div>
+          </div>`;
+      }).join('')
+    : `<p style="text-align:center;color:#999;font-size:0.85rem;padding:1.5rem;background:#f9f9f9;border:1px dashed #ddd;border-radius:6px;margin:0;">No preferred courses submitted yet.</p>`;
+
+  el.innerHTML = `
+    <div class="sd-slot">
+      <div class="sd-slot__header">
+        <div class="sd-slot__header-left"><span class="sd-slot__num">PREFERRED COURSES</span></div>
+        <div class="sd-slot__meta"><span class="sd-slot__cell-count">${submitted ? (sub.courses || []).length : 0} ranked, 1 = most preferred</span></div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:0.6rem;padding:1.1rem;">${rows}</div>
+    </div>`;
+}
+
+// ─────────────────────────────────────────────
 //  INIT
 // ─────────────────────────────────────────────
 async function init() {
@@ -662,6 +726,7 @@ async function init() {
   renderHeader();
   renderInfoCard();
   renderSlots();
+  renderPreferredCourses();
   updateNav();
   updateActionButtons();
 }

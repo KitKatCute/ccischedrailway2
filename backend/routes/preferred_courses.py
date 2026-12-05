@@ -15,6 +15,7 @@ POST   /api/preferred-courses/<submission_id>/status — approve / reject a subm
 
 from __future__ import annotations
 
+import re
 from datetime import datetime, timezone
 
 from flask import Blueprint, jsonify, request
@@ -25,6 +26,8 @@ from models import (
     PreferredCourse,
     PreferredCourseSubmission,
     Notification,
+    ProgramCurriculum,
+    Section,
     Semester,
     User,
 )
@@ -37,6 +40,21 @@ preferred_courses_bp = Blueprint("preferred_courses", __name__, url_prefix="/api
 # ── helpers ──────────────────────────────────
 def _active_semester() -> Semester | None:
     return Semester.query.filter_by(is_active=True).first()
+
+
+def _offered_course_ids(sem: Semester) -> list[int]:
+    """Active courses offered in `sem`: those with sections this semester,
+    or (if none are set up yet) those the curriculum places in the same term."""
+    ids = {c for (c,) in db.session.query(Section.course_id)
+           .filter(Section.semester_id == sem.id).distinct().all()}
+    if not ids:
+        m = re.match(r"\s*(\d)", sem.semester_term or "")
+        term = int(m.group(1)) if m else None
+        if term in (1, 2):
+            ids = {c for (c,) in db.session.query(ProgramCurriculum.course_id)
+                   .filter(ProgramCurriculum.semester_offered == term).distinct().all()}
+    active = {c for (c,) in db.session.query(Course.id).filter(Course.is_active.is_(True)).all()}
+    return sorted(ids & active)
 
 
 def _notify(user_id: int, notif_type: str, title: str, message: str):
@@ -78,6 +96,7 @@ def get_my_submission():
         "submission": sub.to_dict() if sub else None,
         "semester":   sem.to_dict(),
         "courses":    courses,
+        "offered_course_ids": _offered_course_ids(sem),
     }), 200
 
 

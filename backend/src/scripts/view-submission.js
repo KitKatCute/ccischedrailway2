@@ -107,7 +107,7 @@ function updateFinalizeBtn(finalized) {
       <svg width="13" height="13" viewBox="0 0 14 14" fill="none">
         <path d="M2 7L5.5 10.5L12 4" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
       </svg>
-      Finalize Submission`;
+      Finalize &amp; Continue`;
   }
 }
 
@@ -115,14 +115,14 @@ document.getElementById('vsFinalizeBtn')?.addEventListener('click', async () => 
   if (isFinalized()) return;
 
   const confirmed = window.confirm(
-    'Finalize your availability submission?\n\nOnce finalized, you will no longer be able to add or edit slots.'
+    'Finalize your availability submission?\n\nOnce finalized, you can no longer edit it. You will go on to choose your preferred courses next.'
   );
   if (!confirmed) return;
 
   try {
     await API.finalizeAvailability();
-    await init(); // Refresh the page data
-    alert('Your availability has been submitted successfully!');
+    alert('Your availability has been submitted! Next, choose your preferred courses.');
+    window.location.href = 'submit-preferred-courses.html';
   } catch (err) {
     alert('Failed to finalize: ' + err.message);
   }
@@ -131,19 +131,12 @@ document.getElementById('vsFinalizeBtn')?.addEventListener('click', async () => 
 // ─────────────────────────────────────────────
 //  SUMMARY STRIP
 // ─────────────────────────────────────────────
-function renderSummary(slots, finalized) {
+function renderSummary(single, finalized) {
   const container = document.getElementById('vsSummary');
   if (!container) return;
 
-  // Count total checked cells across all slots
-  let totalCells = 0;
-  slots.forEach(s => {
-    totalCells += (s.dayIndices || []).length * (s.times || []).length;
-  });
-
-  // Unique days across all slots
-  const allDays = new Set();
-  slots.forEach(s => (s.dayIndices || []).forEach(d => allDays.add(d)));
+  const totalCells = single ? single.cells.size : 0;
+  const allDays = new Set(single ? single.dayIndices : []);
 
   const chips = [
     {
@@ -153,8 +146,8 @@ function renderSummary(slots, finalized) {
                <rect x="5" y="2" width="2" height="4" rx="1" fill="#800000"/>
                <rect x="13" y="2" width="2" height="4" rx="1" fill="#800000"/>
              </svg>`,
-      val: slots.length,
-      lbl: 'Total Slots',
+      val: single ? 1 : 0,
+      lbl: 'Availability Slot',
     },
     {
       icon: `<svg width="18" height="18" viewBox="0 0 20 20" fill="none">
@@ -195,12 +188,33 @@ function renderSummary(slots, finalized) {
 // ─────────────────────────────────────────────
 //  PER-SLOT TIMETABLE CARDS
 // ─────────────────────────────────────────────
-function renderSlots(slots, finalized) {
+// All stored slots (older submissions can have several) folded into ONE
+// availability: a cell is ticked if any stored slot covers that day + time.
+function mergeToSingle(cards) {
+  if (!cards.length) return null;
+  const cells = new Set();
+  const days  = new Set();
+  const labels = new Set();
+  cards.forEach(c => {
+    labels.add(c.timeLabel);
+    (c.dayIndices || []).forEach(d => {
+      days.add(d);
+      (c.times || []).forEach(t => cells.add(`${d}|${t}`));
+    });
+  });
+  return {
+    cells,
+    dayIndices: [...days].sort((x, y) => x - y),
+    timeLabel: labels.size === 1 ? [...labels][0] : '',   // one window → show it
+  };
+}
+
+function renderSlots(single, finalized) {
   const container = document.getElementById('vsSlots');
   if (!container) return;
   container.innerHTML = '';
 
-  if (!slots.length) {
+  if (!single) {
     container.innerHTML = `
       <div class="vs-empty">
         <div class="vs-empty__icon">
@@ -212,92 +226,79 @@ function renderSlots(slots, finalized) {
           </svg>
         </div>
         <p class="vs-empty__title">No availability submitted yet</p>
-        <p class="vs-empty__sub">Add your schedule preferences from the dashboard.</p>
+        <p class="vs-empty__sub">Add your availability and preferred courses from the dashboard.</p>
         <a href="add-availability.html" class="vs-empty__btn">+ Add Availability</a>
       </div>
     `;
     return;
   }
 
-  slots.forEach((slot, idx) => {
-    const slotNum      = idx + 1;
-    const dayIndices   = slot.dayIndices || [];
-    const checkedTimes = slot.times      || [];
-    const timeLabel    = slot.timeLabel  || '—';
+  const dayPillsHTML = DAY_LABELS.map((lbl, i) => {
+    const on = single.dayIndices.includes(i);
+    return `<span class="vs-slot__day-pill vs-slot__day-pill--${on ? 'on' : 'off'}">${lbl}</span>`;
+  }).join('');
 
-    // Day pills
-    const dayPillsHTML = DAY_LABELS.map((lbl, i) => {
-      const on = dayIndices.includes(i);
-      return `<span class="vs-slot__day-pill vs-slot__day-pill--${on ? 'on' : 'off'}">${lbl}</span>`;
+  const rowsHTML = TIME_SLOTS.map(timeSlot => {
+    const dayCells = DAY_FULL.map((_, colIdx) => {
+      const checked = single.cells.has(`${colIdx}|${timeSlot}`);
+      return `<td><div class="vs-table__cell vs-table__cell--${checked ? 'checked' : 'empty'}"></div></td>`;
     }).join('');
+    return `<tr><td>${timeSlot}</td>${dayCells}</tr>`;
+  }).join('');
 
-    // Timetable rows
-    const rowsHTML = TIME_SLOTS.map(timeSlot => {
-      const isTimeChecked = checkedTimes.includes(timeSlot);
+  const headersHTML = DAY_FULL.map((day, i) => {
+    const cls = i === 5 ? ' vs-table__th--sat' : '';
+    return `<th class="vs-table__th${cls}">${day.toUpperCase()}</th>`;
+  }).join('');
 
-      const dayCells = DAY_FULL.map((_, colIdx) => {
-        const checked = isTimeChecked && dayIndices.includes(colIdx);
-        return `<td><div class="vs-table__cell vs-table__cell--${checked ? 'checked' : 'empty'}"></div></td>`;
-      }).join('');
+  const editLinkHTML = finalized
+    ? `<span class="vs-slot__locked-label">
+         <svg width="11" height="11" viewBox="0 0 14 14" fill="none">
+           <rect x="3" y="6" width="8" height="6" rx="2" stroke="rgba(255,255,255,0.6)" stroke-width="1.5"/>
+           <path d="M5 6V4.5a2 2 0 0 1 4 0V6" stroke="rgba(255,255,255,0.6)" stroke-width="1.5" stroke-linecap="round"/>
+         </svg>
+         Locked
+       </span>`
+    : `<a href="add-availability.html" class="vs-slot__edit-link">
+         <svg width="11" height="11" viewBox="0 0 14 14" fill="none">
+           <path d="M9.5 2.5L11.5 4.5L4.5 11.5H2.5V9.5L9.5 2.5Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+         </svg>
+         Edit Availability
+       </a>`;
 
-      return `<tr><td>${timeSlot}</td>${dayCells}</tr>`;
-    }).join('');
-
-    // Column headers
-    const headersHTML = DAY_FULL.map((day, i) => {
-      const cls = i === 5 ? ' vs-table__th--sat' : '';
-      return `<th class="vs-table__th${cls}">${day.toUpperCase()}</th>`;
-    }).join('');
-
-    // Edit link: only shown when NOT finalized
-    const editLinkHTML = finalized
-      ? `<span class="vs-slot__locked-label">
-           <svg width="11" height="11" viewBox="0 0 14 14" fill="none">
-             <rect x="3" y="6" width="8" height="6" rx="2" stroke="rgba(255,255,255,0.6)" stroke-width="1.5"/>
-             <path d="M5 6V4.5a2 2 0 0 1 4 0V6" stroke="rgba(255,255,255,0.6)" stroke-width="1.5" stroke-linecap="round"/>
-           </svg>
-           Locked
-         </span>`
-      : `<a href="edit-availability.html?slot=${slotNum}" class="vs-slot__edit-link">
-           <svg width="11" height="11" viewBox="0 0 14 14" fill="none">
-             <path d="M9.5 2.5L11.5 4.5L4.5 11.5H2.5V9.5L9.5 2.5Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
-           </svg>
-           Edit Slot
-         </a>`;
-
-    const card = document.createElement('div');
-    card.className = 'vs-slot';
-    card.innerHTML = `
-      <div class="vs-slot__header">
-        <div class="vs-slot__header-left">
-          <span class="vs-slot__num">SLOT ${slotNum}</span>
+  const timeBadge = single.timeLabel ? `
           <span class="vs-slot__time-badge">
             <svg width="12" height="12" viewBox="0 0 14 14" fill="none">
               <circle cx="7" cy="7" r="5.5" stroke="white" stroke-width="1.4"/>
               <path d="M7 4V7L9.5 9" stroke="white" stroke-width="1.4" stroke-linecap="round"/>
             </svg>
-            ${timeLabel}
-          </span>
-          <div class="vs-slot__days-row">${dayPillsHTML}</div>
-        </div>
-        ${editLinkHTML}
-      </div>
+            ${single.timeLabel}
+          </span>` : '';
 
-      <div class="vs-table-wrap">
-        <table class="vs-table">
-          <thead>
-            <tr>
-              <th class="vs-table__th vs-table__th--time">TIME</th>
-              ${headersHTML}
-            </tr>
-          </thead>
-          <tbody>${rowsHTML}</tbody>
-        </table>
+  const card = document.createElement('div');
+  card.className = 'vs-slot';
+  card.innerHTML = `
+    <div class="vs-slot__header">
+      <div class="vs-slot__header-left">
+        <span class="vs-slot__num">MY AVAILABILITY</span>${timeBadge}
+        <div class="vs-slot__days-row">${dayPillsHTML}</div>
       </div>
-    `;
+      ${editLinkHTML}
+    </div>
 
-    container.appendChild(card);
-  });
+    <div class="vs-table-wrap">
+      <table class="vs-table">
+        <thead>
+          <tr>
+            <th class="vs-table__th vs-table__th--time">TIME</th>
+            ${headersHTML}
+          </tr>
+        </thead>
+        <tbody>${rowsHTML}</tbody>
+      </table>
+    </div>
+  `;
+  container.appendChild(card);
 }
 
 // ─────────────────────────────────────────────
@@ -308,14 +309,14 @@ function renderSlots(slots, finalized) {
 async function init() {
   const sub = await loadAvailability();
   // API slots (day_indices + time range) → the {dayIndices, times, timeLabel}
-  // cards this page draws. One card per stored slot so "Edit Slot" stays 1:1.
-  const slots = AvailabilityUtils.buildSlotCards(sub?.slots || []);
+  // cards this page draws. All stored slots are shown together as one availability.
+  const single = mergeToSingle(AvailabilityUtils.buildSlotCards(sub?.slots || []));
   const finalized = isFinalized();
 
   renderStatusBadge(finalized);
   updateFinalizeBtn(finalized);
-  renderSummary(slots, finalized);
-  renderSlots(slots, finalized);
+  renderSummary(single, finalized);
+  renderSlots(single, finalized);
 }
 
 init();

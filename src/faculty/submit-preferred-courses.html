@@ -106,7 +106,7 @@
 
         <div class="af-page-title">
           <h1 class="af-page-title__text">Submit Preferred Courses</h1>
-          <p class="af-page-title__sub">Select and rank your preferred courses to teach</p>
+          <p class="af-page-title__sub" id="pageSub">Step 2 of 2: select and rank your preferred courses to teach</p>
         </div>
 
         <!-- Main form card -->
@@ -133,12 +133,14 @@
           <!-- Course selection area -->
           <div class="af-card__info" style="border:none; padding-bottom: 0;">
             <div style="width: 100%;">
-              <label for="courseSelect" style="display: block; font-size: 0.8rem; font-weight: 600; color: #800000; margin-bottom: 0.5rem;">
-                ADD COURSE:
+              <label for="courseSearch" style="display: block; font-size: 0.8rem; font-weight: 600; color: #800000; margin-bottom: 0.5rem;">
+                ADD COURSE: <span id="semesterNote" style="color:#777;font-weight:500;"></span>
               </label>
-              <div style="display: flex; gap: 0.5rem;">
-                <select id="courseSelect" style="flex: 1; padding: 0.6rem; border: 1.5px solid #ddd; border-radius: 6px; font-family: 'Raleway', sans-serif; font-size: 0.85rem;">
-                  <option value="">-- Select a course --</option>
+              <input type="search" id="courseSearch" placeholder="Search by course code or title"
+                     autocomplete="off" aria-label="Search courses"
+                     style="width: 100%; box-sizing: border-box; padding: 0.6rem 0.8rem; margin-bottom: 0.5rem; border: 1.5px solid #ddd; border-radius: 6px; font-family: 'Raleway', sans-serif; font-size: 0.85rem;" />
+              <div style="display: flex; gap: 0.5rem; align-items: flex-start;">
+                <select id="courseSelect" size="6" style="flex: 1; padding: 0.4rem; border: 1.5px solid #ddd; border-radius: 6px; font-family: 'Raleway', sans-serif; font-size: 0.85rem;">
                 </select>
                 <button class="af-btn af-btn--add" id="addCourseBtn" style="margin: 0;">
                   <svg width="13" height="13" viewBox="0 0 14 14" fill="none">
@@ -154,7 +156,7 @@
           <div style="padding: 1.5rem; min-height: 300px;">
             <div id="selectedCoursesList" style="display: flex; flex-direction: column; gap: 0.75rem;">
               <p style="text-align: center; color: #999; font-size: 0.85rem; padding: 2rem;">
-                No courses selected yet. Add courses from the dropdown above.
+                No courses selected yet. Search and add courses above.
               </p>
             </div>
           </div>

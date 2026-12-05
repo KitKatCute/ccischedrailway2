@@ -133,9 +133,9 @@ async function loadProfile() {
     document.getElementById('profileLoadError')?.remove();
 
     // Header: name + role shown next to the avatar
-    const nameEl = document.querySelector('.profile-left__name');
+    const nameEl = document.querySelector('.cp-profile__name, .profile-left__name');
     if (nameEl) nameEl.textContent = [user.first_name, user.middle_name, user.last_name].filter(Boolean).join(' ');
-    const roleEl = document.querySelector('.profile-left__role');
+    const roleEl = document.querySelector('.cp-profile__role, .profile-left__role');
     if (roleEl) roleEl.textContent = user.role === 'chairperson' ? 'Chairperson' : 'Faculty';
 
     // Avatar follows the saved gender (was hardcoded to female for everyone)
@@ -169,7 +169,7 @@ async function loadProfile() {
     setVal('rank', user.academic_rank);
     setVal('education', user.highest_educ_attainment);
     setVal('experience', user.exp_years);
-    setVal('preferredCourses', user.preferred_courses);
+    syncPreferredCourses();   // fills only once preferences are submitted
     setVal('subjectsAssigned', `${user.subjects_assigned_count ?? 0} Subjects Assigned`);
 
     const employmentTypeEl = document.getElementById('employmentType');
@@ -192,17 +192,38 @@ async function loadProfile() {
       rank: user.academic_rank || '',
       education: user.highest_educ_attainment || '',
       experience: user.exp_years || '',
-      preferredCourses: user.preferred_courses || '',
       employmentType: user.employment_type || 'Full Time',
     };
 
   } catch (err) {
     console.error('[loadProfile]', err);
-    const nameEl = document.querySelector('.profile-left__name');
+    const nameEl = document.querySelector('.cp-profile__name, .profile-left__name');
     if (nameEl) nameEl.textContent = 'Profile unavailable';
     showLoadError('Could not load your profile from the server (' + err.message +
                   '). Nothing below reflects your saved data, so don\'t save. ' +
                   'Check that the backend is running, then refresh.');
+  }
+}
+
+// Preferred Courses (Academic Profile) mirrors the courses the faculty member
+// actually submitted on the Add Availability & Preferences page. Until that
+// submission is sent (or if it is returned), the field stays empty.
+async function syncPreferredCourses() {
+  const el = document.getElementById('preferredCourses');
+  if (!el) return;
+  el.value = '';
+  try {
+    const data = await API.getMyPreferredCourses();
+    const status = data?.submission?.status;
+    if (status !== 'submitted' && status !== 'approved') return;
+    el.value = (data.courses || [])
+      .slice()
+      .sort((a, b) => (a.preference_rank ?? 0) - (b.preference_rank ?? 0))
+      .map(c => c.course_code)
+      .filter(Boolean)
+      .join(', ');
+  } catch (err) {
+    console.error('[syncPreferredCourses]', err);   // leave the field empty
   }
 }
 
@@ -265,7 +286,6 @@ if (academicForm) {
     document.getElementById('rank').value = academicOriginal.rank;
     document.getElementById('education').value = academicOriginal.education;
     document.getElementById('experience').value = academicOriginal.experience;
-    document.getElementById('preferredCourses').value = academicOriginal.preferredCourses;
     document.getElementById('employmentType').value = academicOriginal.employmentType;
   });
 
@@ -277,7 +297,6 @@ if (academicForm) {
         academic_rank: document.getElementById('rank').value.trim(),
         highest_educ_attainment: document.getElementById('education').value.trim(),
         exp_years: Math.max(parseInt(document.getElementById('experience').value, 10) || 0, 0),
-        preferred_courses: document.getElementById('preferredCourses').value.trim(),
         employment_type: document.getElementById('employmentType').value,
       });
       showToast('Academic profile saved.');

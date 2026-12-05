@@ -242,23 +242,30 @@
         <!-- Two-column lower section -->
         <div class="lower-grid">
 
-          <!-- LEFT: Availability Portal Card -->
-          <div class="avail-portal-card">
-            <div class="avail-portal-card__header">
-              <p class="avail-portal-card__label">SUBMITTED AVAILABILITY</p>
+          <!-- LEFT: Stacked Cards -->
+          <div style="display: flex; flex-direction: column; gap: 1.5rem;">
+            
+            <!-- Availability & Preferences Card (one flow: availability -> preferred courses) -->
+            <div class="avail-portal-card">
+              <div class="avail-portal-card__header">
+                <p class="avail-portal-card__label">AVAILABILITY &amp; PREFERENCES</p>
+              </div>
+              <p class="avail-portal-card__description">
+                Set your teaching availability and preferred courses for this semester in one go. Pick the days and time window you can teach, then choose and rank the courses you would like to handle. The Chairperson uses both to build your assignments and the final faculty timetable.
+              </p>
+              <div class="avail-portal-card__actions">
+                <button class="avail-portal-btn avail-portal-btn--primary" id="addSlotBtn" onclick="window.location.href='add-availability.html'">
+                  Add Availability &amp; Preferences
+                </button>
+                <button class="avail-portal-btn avail-portal-btn--secondary" onclick="window.location.href='view-submission.html'">
+                  View Availability
+                </button>
+                <button class="avail-portal-btn avail-portal-btn--secondary" onclick="window.location.href='view-preferred-courses.html'">
+                  View Preferences
+                </button>
+              </div>
             </div>
-            <p class="avail-portal-card__description">
-              Submit your preferred teaching schedule and time slots for this semester. Your availability helps the Chairperson create an optimized faculty timetable that accommodates your preferences while ensuring comprehensive course coverage. Once submitted, your availability will be reviewed and used to generate course assignments and the final schedule. You can add multiple time slots across different days to provide flexible scheduling options.
 
-            </p>
-            <div class="avail-portal-card__actions">
-              <button class="avail-portal-btn avail-portal-btn--primary" id="addSlotBtn" onclick="window.location.href='add-availability.html'">
-                Add Availability
-              </button>
-              <button class="avail-portal-btn avail-portal-btn--secondary" onclick="window.location.href='view-submission.html'">
-                View My Submission
-              </button>
-            </div>
           </div>
 
           <!-- RIGHT: Profile panel -->
