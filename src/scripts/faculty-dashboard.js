@@ -122,7 +122,7 @@ function renderSlots() {
   const sub       = availabilityData?.submission;
   const slots     = sub?.slots || [];
   const finalized = isFinalized();
-  const canDeleteSlots = ['pending', 'returned'].includes(sub?.status);
+  const canDeleteSlots = ['pending', 'returned', 'rejected'].includes(sub?.status);
   container.innerHTML = '';
 
   // Empty state
@@ -330,30 +330,15 @@ async function renderAssignments() {
   }
 }
 
+// Fills the profile card's "Slots" count. (The slot-by-slot list that used to sit
+// below it in the profile panel was removed; the full list lives on the
+// availability pages.)
 function renderSlotList() {
-  const box = document.getElementById('upcomingSlots');
-  if (!box) return;
   const slots = AvailabilityUtils.sortSlots
     ? AvailabilityUtils.sortSlots(availabilityData?.submission?.slots || [])
     : (availabilityData?.submission?.slots || []);
-  // Profile card "Slots" stat. renderSlots() used to set this, but it returns
-  // early because the dashboard has no #slotsContainer, so set it here.
   // availabilityData is null only if the fetch failed — show a dash, not a false 0.
   setText('slotCountStat', availabilityData ? String(slots.length) : '—');
-  if (!slots.length) {
-    box.innerHTML = '<p class="upcoming__empty" style="font-size:.72rem;opacity:.7;">No availability added yet.</p>';
-    return;
-  }
-  const dots = ['maroon', 'light', 'gold'];
-  const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  box.innerHTML = slots.map((slot, i) => `
-    <div class="upcoming__item">
-      <div class="upcoming__dot upcoming__dot--${dots[i % dots.length]}"></div>
-      <div class="upcoming__info">
-        <p class="upcoming__label">Slot ${esc(slot.slot_number || i + 1)}</p>
-        <p class="upcoming__time">${esc(AvailabilityUtils.slotLabel(slot) || '—')}</p>
-      </div>
-    </div>`).join('');
 }
 
 // ─────────────────────────────────────────────

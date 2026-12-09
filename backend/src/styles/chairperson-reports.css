@@ -1,0 +1,160 @@
+/* =============================================
+   Chairperson — Reports
+   Extends faculty-dashboard.css (variables, layout, sidebar).
+   Fluid by default: grids use auto-fit, tables scroll inside their card.
+============================================= */
+
+.rp-header {
+  padding-bottom: 14px;
+  margin-bottom: 4px;
+  border-bottom: 2px solid #E4E4E4;
+}
+.rp-header__title { font-size: 1.25rem; font-weight: 900; color: var(--black); letter-spacing: -0.01em; }
+.rp-header__sub   { font-size: 0.75rem; color: #777; margin-top: 4px; max-width: 640px; }
+
+/* ── Semester picker row ── */
+.rp-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px 16px;
+}
+
+.rp-field { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.rp-field__label {
+  font-size: 0.6rem; font-weight: 800; letter-spacing: 0.10em;
+  text-transform: uppercase; color: #888;
+}
+
+.rp-select {
+  font: inherit; font-size: 0.82rem; font-weight: 700; color: var(--black);
+  background: #fff; border: 1.5px solid var(--border); border-radius: 10px;
+  padding: 9px 12px; min-width: min(280px, 100%); max-width: 100%;
+  cursor: pointer; outline: none;
+}
+.rp-select:focus-visible { border-color: var(--maroon); box-shadow: 0 0 0 3px rgba(128, 0, 0, 0.12); }
+.rp-select:disabled { opacity: 0.6; cursor: default; }
+
+.rp-pill {
+  align-self: center;
+  font-size: 0.68rem; font-weight: 800; letter-spacing: 0.04em;
+  padding: 6px 12px; border-radius: var(--radius-pill);
+}
+.rp-pill--active { background: #E4F4E1; color: #2E7D32; }
+.rp-pill--past   { background: #ECECEC; color: #666; }
+.rp-pill[hidden] { display: none; }
+
+.rp-btn {
+  font: inherit; font-size: 0.78rem; font-weight: 700; cursor: pointer;
+  padding: 10px 16px; border-radius: 10px; border: none;
+  background: var(--maroon); color: #fff;
+}
+.rp-btn:hover:not(:disabled) { background: var(--maroon-dk); }
+.rp-btn:disabled { opacity: 0.5; cursor: wait; }
+.rp-btn[hidden] { display: none; }
+
+.rp-error {
+  background: #FDECEA; color: #B3261E; border-radius: 10px;
+  padding: 10px 14px; font-size: 0.78rem; font-weight: 600;
+}
+.rp-error[hidden] { display: none; }
+
+/* ── Stat cards ── */
+.rp-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr));
+  gap: clamp(10px, 1.2vw, 16px);
+}
+
+.rp-stat {
+  display: flex; flex-direction: column; gap: 4px;
+  background: var(--card-bg); border-radius: 16px;
+  padding: 16px 18px; border-top: 3px solid #D0D0D0;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+  min-width: 0;
+}
+.rp-stat--good { border-top-color: #43A047; }
+.rp-stat--warn { border-top-color: #FB8C00; }
+.rp-stat__label { font-size: 0.62rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: #888; }
+.rp-stat__value { font-size: 1.7rem; font-weight: 900; color: var(--black); line-height: 1.1; }
+.rp-stat__hint  { font-size: 0.7rem; color: #888; }
+
+/* ── Cards ── */
+.rp-card {
+  background: var(--card-bg); border-radius: 16px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+  min-width: 0;
+}
+.rp-card__head {
+  display: flex; flex-wrap: wrap; align-items: baseline;
+  justify-content: space-between; gap: 6px 12px;
+  padding: 16px 20px; border-bottom: 1px solid var(--border);
+}
+.rp-card__title { font-size: 0.9rem; font-weight: 800; color: var(--black); }
+.rp-card__note  { font-size: 0.72rem; color: #888; }
+.rp-card__body  { padding: 16px 20px; }
+.rp-muted { font-size: 0.78rem; color: #888; }
+
+/* ── Availability mini stats ── */
+.rp-minis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 130px), 1fr));
+  gap: 12px;
+}
+.rp-mini {
+  display: flex; flex-direction: column; gap: 3px;
+  background: #FAFAFA; border: 1px solid var(--border);
+  border-radius: 12px; padding: 12px 14px;
+}
+.rp-mini__value { font-size: 1.3rem; font-weight: 900; color: var(--black); }
+.rp-mini__label { font-size: 0.66rem; font-weight: 700; color: #888; text-transform: uppercase; letter-spacing: 0.05em; }
+.rp-mini--good .rp-mini__value { color: #2E7D32; }
+.rp-mini--bad  .rp-mini__value { color: #C62828; }
+.rp-mini--warn .rp-mini__value { color: #E65100; }
+
+/* ── Coverage table ── */
+.rp-table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.rp-table { width: 100%; border-collapse: collapse; font-size: 0.78rem; }
+.rp-table th {
+  text-align: left; padding: 12px 20px; font-size: 0.66rem; text-transform: uppercase;
+  letter-spacing: 0.06em; color: #888; background: #FAFAFA; border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+.rp-table td { padding: 14px 20px; border-bottom: 1px solid #F0F0F0; vertical-align: top; }
+.rp-table tr:last-child td { border-bottom: none; }
+.rp-empty { text-align: center; color: #999; padding: 40px 16px !important; }
+
+.rp-course { min-width: 180px; }
+.rp-course__code { display: block; font-weight: 800; color: var(--black); }
+.rp-course__name { display: block; color: #777; margin-top: 2px; }
+
+.rp-cover { min-width: 110px; white-space: nowrap; }
+.rp-cover__num { display: block; font-weight: 800; color: var(--black); margin-bottom: 6px; }
+.rp-bar { display: block; width: 100%; max-width: 110px; height: 6px; background: #ECECEC; border-radius: 6px; overflow: hidden; }
+.rp-bar__fill { display: block; height: 100%; background: #43A047; border-radius: 6px; }
+
+.rp-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.rp-chip {
+  font-size: 0.68rem; font-weight: 700; padding: 4px 10px; border-radius: var(--radius-pill);
+  max-width: 100%; overflow-wrap: anywhere;
+}
+.rp-chip--on  { background: #E4F4E1; color: #2E7D32; }
+.rp-chip--off { background: #F1F1F1; color: #888; }
+
+/* ── Small screens ── */
+@media (max-width: 640px) {
+  .rp-toolbar { align-items: stretch; }
+  .rp-field, .rp-select { width: 100%; }
+  .rp-btn { width: 100%; }
+  .rp-card__head, .rp-card__body { padding-left: 14px; padding-right: 14px; }
+  .rp-table th, .rp-table td { padding-left: 14px; padding-right: 14px; }
+  .rp-stat { padding: 14px; }
+
+  /* Stack each course's cells instead of scrolling the table sideways */
+  .rp-table thead { display: none; }
+  .rp-table tr { display: block; padding: 12px 0; border-bottom: 1px solid #F0F0F0; }
+  .rp-table tr:last-child { border-bottom: none; }
+  .rp-table td { display: block; padding: 5px 14px; border-bottom: none; }
+  .rp-course, .rp-cover { min-width: 0; }
+  .rp-empty { padding: 32px 14px !important; }
+}

@@ -204,10 +204,10 @@ async function deletePreferredCoursesSubmission(submissionId) {
   return apiFetch(`/preferred-courses/${submissionId}`, { method: "DELETE" });
 }
 
-async function updatePreferredCoursesStatus(submissionId, status) {
+async function updatePreferredCoursesStatus(submissionId, status, remarks) {
   return apiFetch(`/preferred-courses/${submissionId}/status`, {
     method: "POST",
-    body: JSON.stringify({ status }),
+    body: JSON.stringify({ status, remarks }),   // remarks = reason, used when rejecting
   });
 }
 

@@ -48,6 +48,48 @@
           <span>CCISCHED</span>
         </div>
 
+        <!-- Animated timetable preview (moved into the red panel) -->
+        <div class="scene" aria-hidden="true">
+
+              <!-- Timetable card -->
+              <div class="scene__tt-card">
+                <div class="scene__tt-title">Generated Timetable</div>
+                <div class="scene__tt-days">
+                  <span class="scene__tt-day">Mon</span>
+                  <span class="scene__tt-day">Tue</span>
+                  <span class="scene__tt-day">Wed</span>
+                  <span class="scene__tt-day">Thu</span>
+                  <span class="scene__tt-day">Fri</span>
+                </div>
+                <div class="scene__tt-grid" id="loginTTGrid"></div>
+              </div>
+
+              <!-- Status badge -->
+              <div class="scene__badge-card">
+                <div class="scene__badge-dot"></div>
+                <div class="scene__badge-text">
+                  Schedule <span>published</span> — all faculty notified
+                </div>
+              </div>
+
+              <!-- Stat chips -->
+              <div class="scene__chips">
+                <div class="scene__chip">
+                  <span class="scene__chip-val">52</span>
+                  <span class="scene__chip-lbl">Sections</span>
+                </div>
+                <div class="scene__chip">
+                  <span class="scene__chip-val">55</span>
+                  <span class="scene__chip-lbl">Faculty</span>
+                </div>
+                <div class="scene__chip">
+                  <span class="scene__chip-val">24</span>
+                  <span class="scene__chip-lbl">Rooms</span>
+                </div>
+              </div>
+
+            </div>
+
         <div class="panel__body">
           <p class="panel__eyebrow">PUP — CCIS</p>
           <h1 class="panel__title">Hello,<br/>welcome!</h1>
@@ -112,51 +154,6 @@
         </form>
       </div>
     </div>
-
-    <!-- ═══════════════════════════
-         RIGHT — Animated scene
-    ═══════════════════════════ -->
-    <div class="scene" aria-hidden="true">
-
-      <!-- Timetable card -->
-      <div class="scene__tt-card">
-        <div class="scene__tt-title">Generated Timetable</div>
-        <div class="scene__tt-days">
-          <span class="scene__tt-day">Mon</span>
-          <span class="scene__tt-day">Tue</span>
-          <span class="scene__tt-day">Wed</span>
-          <span class="scene__tt-day">Thu</span>
-          <span class="scene__tt-day">Fri</span>
-        </div>
-        <div class="scene__tt-grid" id="loginTTGrid"></div>
-      </div>
-
-      <!-- Status badge -->
-      <div class="scene__badge-card">
-        <div class="scene__badge-dot"></div>
-        <div class="scene__badge-text">
-          Schedule <span>published</span> — all faculty notified
-        </div>
-      </div>
-
-      <!-- Stat chips -->
-      <div class="scene__chips">
-        <div class="scene__chip">
-          <span class="scene__chip-val">52</span>
-          <span class="scene__chip-lbl">Sections</span>
-        </div>
-        <div class="scene__chip">
-          <span class="scene__chip-val">55</span>
-          <span class="scene__chip-lbl">Faculty</span>
-        </div>
-        <div class="scene__chip">
-          <span class="scene__chip-val">24</span>
-          <span class="scene__chip-lbl">Rooms</span>
-        </div>
-      </div>
-
-    </div>
-
   </div>
 
   <!-- Forgot password (faculty): a temporary password is emailed -->

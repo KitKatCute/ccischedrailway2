@@ -1365,3 +1365,38 @@
   font-weight: 700;
   color: var(--text-muted);
 }
+
+/* ── Rejection reason dialog ── */
+.rr-modal {
+  position: fixed; inset: 0; z-index: 10000;
+  align-items: center; justify-content: center;
+  padding: 16px; background: rgba(0, 0, 0, 0.5);
+}
+.rr-modal__card {
+  width: 100%; max-width: 460px; max-height: calc(100vh - 32px); overflow-y: auto;
+  background: #fff; border-radius: 14px; padding: 22px;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.25);
+}
+.rr-modal__title { font-size: 1.05rem; font-weight: 800; color: #C0392B; margin: 0 0 6px; }
+.rr-modal__msg   { font-size: 0.82rem; color: #666; line-height: 1.5; margin: 0 0 14px; }
+.rr-modal__label { display: block; font-size: 0.74rem; font-weight: 700; color: #333; margin-bottom: 6px; }
+.rr-modal__req   { color: #C0392B; }
+.rr-modal__input {
+  width: 100%; box-sizing: border-box; resize: vertical; min-height: 90px;
+  font: inherit; font-size: 0.85rem; padding: 10px 12px;
+  border: 1.5px solid #D0D0D0; border-radius: 10px; outline: none;
+}
+.rr-modal__input:focus { border-color: #C0392B; box-shadow: 0 0 0 3px rgba(192, 57, 43, 0.12); }
+.rr-modal__count { text-align: right; font-size: 0.68rem; color: #999; margin-top: 4px; }
+.rr-modal__actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; margin-top: 16px; }
+.rr-modal__btn {
+  font: inherit; font-size: 0.82rem; font-weight: 700; cursor: pointer;
+  padding: 10px 18px; border-radius: 8px; border: none;
+}
+.rr-modal__btn--cancel { background: #EDEDED; color: #444; }
+.rr-modal__btn--reject { background: #D32F2F; color: #fff; }
+.rr-modal__btn--reject:hover:not(:disabled) { background: #B71C1C; }
+.rr-modal__btn:disabled { opacity: 0.45; cursor: not-allowed; }
+@media (max-width: 480px) {
+  .rr-modal__actions .rr-modal__btn { flex: 1 1 100%; }
+}

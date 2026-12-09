@@ -9,6 +9,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Raleway:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="../styles/faculty-dashboard.css" />
   <link rel="stylesheet" href="../styles/chairperson-submissions.css" />
+  <link rel="stylesheet" href="../styles/responsive.css" />
   <style>
     .submission-tab {
       display: flex;
@@ -86,6 +87,13 @@
             <rect x="12" y="1" width="2" height="4" rx="1" fill="currentColor"/>
           </svg>
           <span>Schedule</span>
+        </a>
+
+        <a href="reports.html" class="sidebar__link">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+            <path d="M4 20V11M10 20V4M16 20v-6M3 21h18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span>Reports</span>
         </a>
 
         <a href="notifications.html" class="sidebar__link">
@@ -197,7 +205,6 @@
                 <option value="all">All Status</option>
                 <option value="submitted">Submitted</option>
                 <option value="approved">Approved</option>
-                <option value="returned">Returned</option>
                 <option value="pending">Pending</option>
               </select>
               <svg width="11" height="11" viewBox="0 0 12 12" fill="none">
@@ -331,10 +338,27 @@
     </div>
   </div>
 
+  <!-- Rejection reason dialog (preferred courses) -->
+  <div id="rejectReasonModal" class="rr-modal" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="rrTitle">
+    <div class="rr-modal__card">
+      <h2 class="rr-modal__title" id="rrTitle">Reject submission</h2>
+      <p class="rr-modal__msg" id="rrMessage">Please tell the faculty why this is being rejected.</p>
+      <label class="rr-modal__label" for="rrInput">Reason for rejection <span class="rr-modal__req">*</span></label>
+      <textarea id="rrInput" class="rr-modal__input" rows="4" maxlength="300"
+                placeholder="Explain what needs to change so the faculty knows what to fix…"></textarea>
+      <div class="rr-modal__count"><span id="rrCount">0</span> / 300</div>
+      <div class="rr-modal__actions">
+        <button type="button" class="rr-modal__btn rr-modal__btn--cancel" id="rrCancel">Cancel</button>
+        <button type="button" class="rr-modal__btn rr-modal__btn--reject" id="rrConfirm" disabled>Reject</button>
+      </div>
+    </div>
+  </div>
+
   <script src="../scripts/api.js"></script>
   <script src="../scripts/auth-check.js"></script>
   <script src="../scripts/notif-badge.js"></script>
   <script src="../scripts/availability-utils.js"></script>
   <script src="../scripts/chairperson-submissions.js"></script>
+  <script src="../scripts/responsive.js"></script>
 </body>
 </html>

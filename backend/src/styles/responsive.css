@@ -1,0 +1,555 @@
+/* =============================================
+   CCISched — Responsive layer
+   Loaded LAST on every dashboard page so it can
+   refine the per-page stylesheets. Breakpoints:
+     ≤1280  compact desktop / laptop
+     ≤1024  tablet landscape
+     ≤900   tablet portrait  → sidebar becomes a drawer
+     ≤640   large phone
+     ≤420   small phone
+============================================= */
+
+/* ── Safety nets (all sizes) ───────────────── */
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  overflow-x: hidden;
+}
+
+img, svg, video, canvas, iframe {
+  max-width: 100%;
+}
+
+img, video {
+  height: auto;
+}
+
+/* Let grid/flex children shrink instead of forcing horizontal overflow */
+.layout {
+  grid-template-columns: 260px minmax(0, 1fr);
+}
+
+.content-area,
+.page-body,
+.page-body > * {
+  min-width: 0;
+}
+
+/* Long words / emails / IDs must wrap rather than stretch cards */
+.page-body h1,
+.page-body h2,
+.page-body h3,
+.page-body p,
+.page-body td,
+.page-body th,
+.page-body label {
+  overflow-wrap: break-word;
+}
+
+/* Scroll wrappers: smooth touch scrolling for wide tables */
+[class$="table-wrap"],
+[class*="table-wrap "],
+.audit-card,
+.sd-table-wrap {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Modals never exceed the screen width */
+[class$="-modal"],
+[class*="-modal "] {
+  max-width: calc(100vw - 24px);
+}
+
+/* Hamburger + backdrop exist in the DOM on every size, hidden on desktop */
+.nav-toggle {
+  display: none;
+}
+
+.nav-backdrop {
+  display: none;
+}
+
+/* ── Fluid dashboard: banner + stat cards + panel ─────────
+   The faculty dashboard used fixed max-widths (1275px) and a
+   -285px negative margin to tuck the profile panel beside the
+   banner. That only lined up at one window width, so at any other
+   size the panel covered the cards. This is a real grid instead:
+   column 1 flexes, column 2 (profile) scales with the window.   */
+.welcome-banner,
+.stat-cards {
+  max-width: none;
+  width: 100%;
+}
+
+.stat-cards {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: clamp(10px, 1.2vw, 16px);
+}
+
+.stat-card {
+  min-width: 0;
+}
+
+.stat-card__body {
+  min-width: 0;
+}
+
+.stat-card__value {
+  font-size: clamp(1.1rem, 0.6rem + 0.95vw, 1.5rem);
+  overflow-wrap: break-word;
+}
+
+@media (min-width: 1101px) {
+  .page-body:has(> .lower-grid > .profile-panel) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) clamp(230px, 19vw, 300px);
+    column-gap: clamp(14px, 1.6vw, 22px);
+    row-gap: 22px;
+    align-items: start;
+  }
+
+  .page-body:has(> .lower-grid > .profile-panel) > .welcome-banner,
+  .page-body:has(> .lower-grid > .profile-panel) > .stat-cards,
+  .page-body:has(> .lower-grid > .profile-panel) > .lower-grid > :first-child {
+    grid-column: 1;
+  }
+
+  /* Let the lower grid's children join the page grid directly */
+  .page-body:has(> .lower-grid > .profile-panel) > .lower-grid {
+    display: contents;
+  }
+
+  .page-body:has(> .lower-grid > .profile-panel) > .lower-grid > .profile-panel {
+    grid-column: 2;
+    grid-row: 1 / span 3;
+    margin-top: 0;
+    padding-top: clamp(60px, 7vw, 90px);
+    width: auto;
+    min-width: 0;
+  }
+}
+
+.cp-stat-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr));
+  gap: clamp(10px, 1.2vw, 16px);
+}
+
+.cp-stat-card {
+  min-width: 0;
+}
+
+@media (min-width: 1101px) {
+  /* Chairperson dashboard: same fix as the faculty one */
+  .page-body:has(> .cp-layout) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) clamp(230px, 19vw, 290px);
+    column-gap: clamp(14px, 1.6vw, 22px);
+    row-gap: 22px;
+    align-items: start;
+  }
+
+  .page-body:has(> .cp-layout) > .welcome-banner,
+  .page-body:has(> .cp-layout) > .cp-layout > .cp-main {
+    grid-column: 1;
+  }
+
+  .page-body:has(> .cp-layout) > .cp-layout {
+    display: contents;
+  }
+
+  .page-body:has(> .cp-layout) > .cp-layout > .cp-profile {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    margin-top: 0;
+    min-height: 0;
+    min-width: 0;
+    padding-top: clamp(40px, 5vw, 64px);
+  }
+}
+
+/* ── ≤1280px : compact desktop ─────────────── */
+@media (max-width: 1280px) {
+  .layout {
+    grid-template-columns: 230px minmax(0, 1fr);
+  }
+
+  .topbar {
+    padding: 16px 22px;
+  }
+
+  .page-body {
+    padding-left: 22px;
+    padding-right: 22px;
+  }
+
+  .sidebar__link {
+    padding-left: 20px;
+    padding-right: 20px;
+  }
+
+  .sidebar__category {
+    padding-left: 20px;
+    padding-right: 20px;
+  }
+}
+
+/* ── ≤1100px : two-column pages collapse ───── */
+@media (max-width: 1100px) {
+  .assign-layout,
+  .cp-layout,
+  .lower-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .assign-summary,
+  .crs-summary-grid,
+  .ta-sections {
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  }
+
+  /* The profile panels are pulled up with big negative margins to sit
+     beside the banner on desktop; once stacked that makes them overlap */
+  .cp-profile,
+  .profile-panel {
+    margin-top: 0;
+    min-height: 0;
+    position: static;
+  }
+
+  .profile-panel {
+    padding-top: 28px;
+  }
+}
+
+/* ── ≤900px : tablet portrait → off-canvas drawer ───── */
+@media (max-width: 900px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* Sidebar slides in from the left instead of shrinking to icons */
+  .sidebar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: min(280px, 84vw);
+    height: 100vh;
+    height: 100dvh;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    transform: translateX(-105%);
+    transition: transform 0.28s ease;
+    z-index: 1000;
+    visibility: hidden;
+  }
+
+  body.nav-open .sidebar {
+    transform: translateX(0);
+    visibility: visible;
+  }
+
+  /* Undo the icon-only collapse from faculty-dashboard.css */
+  .sidebar__logo {
+    margin: 0 24px 24px;
+    padding: 0 0 24px;
+  }
+
+  .sidebar__link {
+    justify-content: flex-start;
+    padding: 13px 20px;
+    margin-left: 0;
+  }
+
+  .sidebar__link span,
+  .sidebar__logout span {
+    display: inline;
+  }
+
+  .sidebar__link--active {
+    margin-left: 16px;
+    padding-left: 18px;
+    justify-content: flex-start;
+  }
+
+  .sidebar__logout {
+    justify-content: flex-start;
+    padding: 13px 20px;
+  }
+
+  .nav-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.45);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s ease;
+    z-index: 999;
+  }
+
+  body.nav-open .nav-backdrop {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  body.nav-open {
+    overflow: hidden;
+  }
+
+  .nav-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 42px;
+    height: 42px;
+    border: none;
+    border-radius: 50%;
+    background: var(--white, #fff);
+    color: var(--maroon, #800000);
+    box-shadow: var(--shadow-sm, 0 2px 8px rgba(0, 0, 0, 0.06));
+    cursor: pointer;
+  }
+
+  .nav-toggle:focus-visible {
+    outline: 2px solid #FFB81C;
+    outline-offset: 2px;
+  }
+
+  .topbar {
+    padding: 14px 18px;
+    gap: 12px;
+  }
+
+  .page-body {
+    padding-left: 18px;
+    padding-right: 18px;
+  }
+
+  /* Pages whose top bar is normally hidden (.topbar--slim) still need
+     somewhere to put the menu button on small screens */
+  .topbar--slim {
+    display: flex;
+    padding-bottom: 4px;
+  }
+
+  .topbar--slim .topbar__left,
+  .topbar--slim .topbar__right {
+    display: none;
+  }
+
+  /* "Div tables" → readable two-column cards */
+  .ad-col-headers,
+  .fl-col-headers,
+  .cs-col-headers,
+  .gt-table-head {
+    display: none;
+  }
+
+  .ad-row,
+  .fl-row,
+  .cs-row,
+  .gt-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px 16px;
+  }
+
+  .form-row--3 {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  /* The column headings are hidden when rows stack, so label the cells */
+  .fl-row__type,
+  .fl-row__designation,
+  .fl-row__assignment {
+    display: block;
+  }
+
+  .fl-row__type::before,
+  .fl-row__designation::before,
+  .fl-row__assignment::before {
+    display: block;
+    margin-bottom: 2px;
+    font-size: 0.62rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-muted, #888);
+  }
+
+  .fl-row__type::before { content: "Faculty type"; }
+  .fl-row__designation::before { content: "Designation"; }
+  .fl-row__assignment::before { content: "Teaching assignment"; }
+
+  /* Welcome banner: let the semester switcher wrap under the greeting */
+  .welcome-banner {
+    flex-wrap: wrap;
+    gap: 14px 20px;
+  }
+
+  .welcome-banner > div {
+    min-width: 0;
+  }
+}
+
+/* ── ≤640px : phones ───────────────────────── */
+@media (max-width: 640px) {
+  .topbar {
+    padding: 12px 14px;
+  }
+
+  .topbar__search {
+    padding: 9px 14px;
+    min-width: 0;
+  }
+
+  .topbar__input {
+    min-width: 0;
+    width: 100%;
+  }
+
+  .topbar__right {
+    gap: 8px;
+  }
+
+  .welcome-banner {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 20px 18px;
+  }
+
+  .welcome-banner__deco {
+    display: none;
+  }
+
+  .page-body {
+    padding: 6px 14px 28px;
+    gap: 16px;
+  }
+
+  /* Stack every multi-column form / stat grid */
+  .form-row--2,
+  .form-row--3,
+  .stat-cards,
+  .cp-stat-grid,
+  .cp-profile-stats,
+  .profile-stats,
+  .ga-stat-cards,
+  .assign-summary,
+  .crs-summary-grid,
+  .ta-sections {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ad-row,
+  .fl-row,
+  .cs-row,
+  .gt-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* Buttons rows wrap instead of overflowing */
+  [class$="__actions"],
+  [class$="-actions"],
+  [class$="__footer"],
+  [class$="-footer"],
+  [class$="__toolbar"],
+  [class$="-toolbar"],
+  [class$="__filters"],
+  [class$="-filters"] {
+    flex-wrap: wrap;
+  }
+
+  /* Comfortable touch targets */
+  button,
+  .sidebar__link,
+  select,
+  input[type="text"],
+  input[type="email"],
+  input[type="password"],
+  input[type="search"],
+  input[type="date"],
+  input[type="time"],
+  input[type="number"] {
+    min-height: 40px;
+  }
+
+  /* 16px inputs stop iOS Safari zooming the page on focus */
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+  }
+
+  /* Modals become near-full-width sheets */
+  [class$="-overlay"],
+  [class$="-backdrop"]:not(.nav-backdrop) {
+    padding: 10px;
+  }
+
+  [class$="-modal"],
+  [class*="-modal "] {
+    max-width: calc(100vw - 20px);
+    border-radius: 16px;
+  }
+}
+
+/* ── ≤420px : small phones ─────────────────── */
+@media (max-width: 420px) {
+  .topbar__date {
+    display: none;
+  }
+
+  .page-body {
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+
+  .sidebar {
+    width: 88vw;
+  }
+}
+
+/* ── Large screens: keep content readable ──── */
+@media (min-width: 1680px) {
+  .layout {
+    grid-template-columns: 280px minmax(0, 1fr);
+  }
+
+  .page-body {
+    max-width: 1900px;
+    width: 100%;
+    margin-left: auto;
+    margin-right: auto;
+  }
+}
+
+/* ── Short landscape phones ────────────────── */
+@media (max-height: 480px) and (max-width: 900px) {
+  .sidebar__logo {
+    flex-direction: row;
+    margin-bottom: 12px;
+    padding-bottom: 12px;
+  }
+}
+
+/* ── Respect reduced motion ────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  .sidebar,
+  .nav-backdrop {
+    transition: none;
+  }
+}
+
+/* ── Printing keeps its own layout ─────────── */
+@media print {
+  .nav-toggle,
+  .nav-backdrop {
+    display: none !important;
+  }
+}

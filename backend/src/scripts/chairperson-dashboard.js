@@ -38,68 +38,20 @@ document.getElementById('notifBtn')?.addEventListener('click', () => {
 });
 
 // ─────────────────────────────────────────────
-//  ACTIVE SEMESTER SWITCH
-//  Exactly one semester is active; everything else in the system (course
-//  offerings, coverage, generation, availability) follows it.
+//  ACTIVE SEMESTER (read-only)
+//  The dashboard only ever shows the active semester. Switching to another
+//  semester, or looking at past ones, is done from the Reports page.
 // ─────────────────────────────────────────────
 function semesterLabel(s) {
   return `AY ${s.academic_year} · ${s.semester_term}`;
 }
 
-function renderSemesterSwitch(semesters, activeSem) {
+function renderActiveSemester(activeSem) {
   const banner = document.getElementById('bannerSub');
   if (banner) {
     banner.textContent = activeSem
       ? `${semesterLabel(activeSem)} · Here's your dashboard overview.`
       : "No active semester set · Here's your dashboard overview.";
-  }
-
-  const select = document.getElementById('semesterSwitch');
-  if (!select) return;
-
-  select.innerHTML = '';
-  if (!activeSem) {
-    const opt = document.createElement('option');
-    opt.value = '';
-    opt.textContent = 'Select a semester…';
-    select.appendChild(opt);
-  }
-  // Newest first (API already sorts by id desc)
-  semesters.forEach(sem => {
-    const opt = document.createElement('option');
-    opt.value = sem.id;
-    opt.textContent = semesterLabel(sem) + (sem.is_active ? '  (active)' : '');
-    if (sem.is_active) opt.selected = true;
-    select.appendChild(opt);
-  });
-  select.dataset.current = activeSem ? String(activeSem.id) : '';
-
-  if (!select.dataset.bound) {
-    select.dataset.bound = '1';
-    select.addEventListener('change', async () => {
-      const id  = select.value;
-      const sem = semesters.find(s => String(s.id) === id);
-      if (!id || !sem) return;
-
-      const ok = window.confirm(
-        `Switch the active semester to ${semesterLabel(sem)}?\n\n` +
-        `Course offerings, section coverage, faculty assignment and ` +
-        `availability will all follow this semester.`
-      );
-      if (!ok) { select.value = select.dataset.current; return; }
-
-      select.disabled = true;
-      try {
-        const res = await API.setActiveSemester(Number(id));
-        // Tell the chairperson when the term's courses were auto-offered
-        if (res?.offering?.created) alert(res.message);
-        window.location.reload();
-      } catch (err) {
-        select.disabled = false;
-        select.value = select.dataset.current;
-        alert(`Could not switch semester: ${err.message}`);
-      }
-    });
   }
 }
 
@@ -126,7 +78,7 @@ async function loadDashboard() {
 
     // ── Active semester ──
     const activeSem = semesters.find(s => s.is_active);
-    renderSemesterSwitch(semesters, activeSem);
+    renderActiveSemester(activeSem);
     const statSemesterEl = document.getElementById('statSemesterTerm');
     // Remove "Term" suffix - just show 1st, 2nd, etc.
     if (statSemesterEl) {

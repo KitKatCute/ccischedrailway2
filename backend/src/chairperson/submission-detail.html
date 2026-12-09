@@ -9,6 +9,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Raleway:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="../styles/faculty-dashboard.css" />
   <link rel="stylesheet" href="../styles/chairperson-submissions.css" />
+  <link rel="stylesheet" href="../styles/responsive.css" />
   <link rel="icon" type="image/svg+xml" href="../assets/images/logo.svg" />
 </head>
 <body>
@@ -59,6 +60,13 @@
             <rect x="12" y="1" width="2" height="4" rx="1" fill="currentColor"/>
           </svg>
           <span>Schedule</span>
+        </a>
+
+        <a href="reports.html" class="sidebar__link">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+            <path d="M4 20V11M10 20V4M16 20v-6M3 21h18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span>Reports</span>
         </a>
 
         <a href="notifications.html" class="sidebar__link">
@@ -175,7 +183,7 @@
               </button>
             </div>
 
-            <!-- Action Buttons (Approve/Reject/Return) -->
+            <!-- Action Buttons (Approve / Reject) -->
             <div id="sdActionButtons" class="sd-action-group" style="display: none;">
               <button class="sd-action-btn sd-action-btn--approve" id="sdApproveBtn">
                 <svg width="13" height="13" viewBox="0 0 14 14" fill="none">
@@ -183,13 +191,6 @@
                         stroke-linecap="round" stroke-linejoin="round"/>
                 </svg>
                 Approve
-              </button>
-              <button class="sd-action-btn sd-action-btn--return" id="sdReturnBtn">
-                <svg width="13" height="13" viewBox="0 0 14 14" fill="none">
-                  <path d="M7 2V12M7 2L3 6M7 2L11 6" stroke="currentColor" stroke-width="1.8" 
-                        stroke-linecap="round" stroke-linejoin="round"/>
-                </svg>
-                Return
               </button>
               <button class="sd-action-btn sd-action-btn--reject" id="sdRejectBtn">
                 <svg width="12" height="12" viewBox="0 0 14 14" fill="none">
@@ -247,16 +248,16 @@
           <span class="sd-modal__value" id="sdModalSubmitDate">—</span>
         </div>
         
-        <!-- Reason textarea (only shown for Return action) -->
+        <!-- Reason textarea (required when rejecting) -->
         <div id="sdReasonGroup" class="sd-modal__reason-group" style="display: none;">
           <label class="sd-modal__reason-label" for="sdReasonInput">
-            Reason for Return <span style="color: #C0392B;">*</span>
+            Reason for rejection <span style="color: #C0392B;">*</span>
           </label>
           <textarea 
             id="sdReasonInput" 
             class="sd-modal__reason-input" 
             rows="3" 
-            placeholder="Please provide a reason for returning this submission..."
+            placeholder="Tell the faculty why this is being rejected so they know what to fix before resubmitting..."
             maxlength="300"
           ></textarea>
           <div class="sd-modal__char-count">
@@ -276,5 +277,6 @@
   <script src="../scripts/notif-badge.js"></script>
   <script src="../scripts/availability-utils.js"></script>
   <script src="../scripts/submission-detail.js"></script>
+  <script src="../scripts/responsive.js"></script>
 </body>
 </html>

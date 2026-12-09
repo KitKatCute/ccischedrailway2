@@ -593,19 +593,67 @@ async function approvePreferredCourses() {
   }
 }
 
+// Ask the chairperson why they are rejecting. Resolves with the reason, or
+// null if they cancel. A reason is required — Reject stays disabled without one.
+function askRejectionReason(message) {
+  return new Promise(resolve => {
+    const modal   = document.getElementById('rejectReasonModal');
+    const input   = document.getElementById('rrInput');
+    const count   = document.getElementById('rrCount');
+    const msg     = document.getElementById('rrMessage');
+    const confirm = document.getElementById('rrConfirm');
+    const cancel  = document.getElementById('rrCancel');
+
+    msg.textContent = message;
+    input.value = '';
+    count.textContent = '0';
+    confirm.disabled = true;
+    modal.style.display = 'flex';
+    input.focus();
+
+    function finish(value) {
+      modal.style.display = 'none';
+      input.removeEventListener('input', onInput);
+      confirm.removeEventListener('click', onConfirm);
+      cancel.removeEventListener('click', onCancel);
+      modal.removeEventListener('mousedown', onBackdrop);
+      document.removeEventListener('keydown', onKey, true);
+      resolve(value);
+    }
+    function onInput()   { const n = input.value.trim().length; count.textContent = String(input.value.length); confirm.disabled = n === 0; }
+    function onConfirm() { const reason = input.value.trim(); if (reason) finish(reason); }
+    function onCancel()  { finish(null); }
+    function onBackdrop(e) { if (e.target === modal) finish(null); }
+    function onKey(e) { if (e.key === 'Escape') { e.stopPropagation(); finish(null); } }
+
+    input.addEventListener('input', onInput);
+    confirm.addEventListener('click', onConfirm);
+    cancel.addEventListener('click', onCancel);
+    modal.addEventListener('mousedown', onBackdrop);
+    document.addEventListener('keydown', onKey, true);
+  });
+}
+
 async function rejectPreferredCourses() {
   if (!currentPreferredSubmission) return;
   if (currentPreferredSubmission.status === 'rejected') return;
-  
-  if (!confirm(`Reject ${currentPreferredSubmission.faculty_name}'s preferred courses?`)) return;
-  
+
+  const submission = currentPreferredSubmission;
+  const reason = await askRejectionReason(
+    `Please tell ${submission.faculty_name} why their preferred courses are being rejected. They will be notified with your reason.`
+  );
+  if (reason === null) return; // cancelled
+
+  const rejectBtn = document.getElementById('rejectPreferredBtn');
+  if (rejectBtn) rejectBtn.disabled = true;
   try {
-    await API.updatePreferredCoursesStatus(currentPreferredSubmission.id, 'rejected');
-    alert('✗ Preferred courses rejected.');
+    await API.updatePreferredCoursesStatus(submission.id, 'rejected', reason);
+    alert('✗ Preferred courses rejected. The faculty has been notified with your reason.');
     closePreferredCoursesModal();
     loadSubmissions(); // Reload the list
   } catch (err) {
     console.error('Failed to reject:', err);
+    if (rejectBtn) rejectBtn.disabled = false;
     alert(err.message || 'Failed to reject. Please try again.');
   }
 }

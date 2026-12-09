@@ -55,6 +55,12 @@ TIME_RE = re.compile(r"^([01]\d|2[0-3]):[0-5]\d:[0-5]\d$")
 
 
 # ── helpers ──────────────────────────────────
+# A faculty member can keep editing and (re)submit while their submission is
+# still a draft, or after the chairperson sent it back. "Return" no longer
+# exists as a chairperson action — a rejection (with a reason) now plays that
+# role — but older 'returned' rows stay editable too.
+EDITABLE_STATUSES = ("pending", "returned", "rejected")
+
 def _active_semester() -> Semester | None:
     return Semester.query.filter_by(is_active=True).first()
 
@@ -96,7 +102,7 @@ def _record_history(sub: AvailabilitySubmission, submitted_at=None) -> None:
 
 
 def _mark_submitted(sub: AvailabilitySubmission, user: User, sem: Semester) -> None:
-    """pending/returned -> submitted: stamp it, keep a history snapshot, tell the
+    """pending/returned/rejected -> submitted: stamp it, keep a history snapshot, tell the
     chairpersons. Shared by /finalize and 'resubmit from history' (caller commits)."""
     sub.status       = "submitted"
     sub.submitted_at = datetime.now(timezone.utc)
@@ -152,7 +158,7 @@ def save_submission():
       ]
     }
 
-    A submission can only be edited while status is 'pending' or 'returned'.
+    A submission can only be edited while status is 'pending', 'returned' or 'rejected'.
     """
     user = current_user()
     sem  = _active_semester()
@@ -171,7 +177,7 @@ def save_submission():
         semester_id = sem.id
     ).first()
 
-    if sub and sub.status not in ("pending", "returned"):
+    if sub and sub.status not in EDITABLE_STATUSES:
         return jsonify({
             "error": f"Submission cannot be edited — current status is '{sub.status}'."
         }), 409
@@ -226,7 +232,7 @@ def finalize_submission():
     if not sub:
         return jsonify({"error": "No draft submission found. Please save slots first."}), 404
 
-    if sub.status not in ("pending", "returned"):
+    if sub.status not in EDITABLE_STATUSES:
         return jsonify({
             "error": f"Submission is already '{sub.status}' and cannot be finalized."
         }), 409
@@ -255,7 +261,7 @@ def delete_slot(slot_id: int):
     if slot.submission.faculty_id != user.id:
         return jsonify({"error": "Forbidden."}), 403
 
-    if slot.submission.status not in ("pending", "returned"):
+    if slot.submission.status not in EDITABLE_STATUSES:
         return jsonify({"error": "Cannot delete slot — submission is already finalized."}), 409
 
     db.session.delete(slot)
@@ -302,7 +308,7 @@ def get_history():
     if sem:
         current = AvailabilitySubmission.query.filter_by(
             faculty_id=user.id, semester_id=sem.id).first()
-    editable = current is None or current.status in ("pending", "returned")
+    editable = current is None or current.status in EDITABLE_STATUSES
 
     return jsonify({
         "history":        [dict(h.to_dict(), is_current_semester=bool(sem and h.semester_id == sem.id))
@@ -324,7 +330,7 @@ def apply_history(history_id: int):
           { "submit": true }    — fill it AND submit it for review right away
 
     Same rule as editing by hand: only while the current submission is
-    pending / returned (or doesn't exist yet).
+    pending / returned / rejected (or doesn't exist yet).
     """
     user = current_user()
     sem  = _active_semester()
@@ -345,7 +351,7 @@ def apply_history(history_id: int):
     sub = AvailabilitySubmission.query.filter_by(
         faculty_id=user.id, semester_id=sem.id).first()
 
-    if sub and sub.status not in ("pending", "returned"):
+    if sub and sub.status not in EDITABLE_STATUSES:
         return jsonify({
             "error": f"Your current submission is already '{sub.status}', so it can't be replaced."
         }), 409

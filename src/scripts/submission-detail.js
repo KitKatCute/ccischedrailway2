@@ -428,7 +428,6 @@ function updateNav() {
 // ─────────────────────────────────────────────
 const sdActionButtons = document.getElementById('sdActionButtons');
 const sdApproveBtn    = document.getElementById('sdApproveBtn');
-const sdReturnBtn     = document.getElementById('sdReturnBtn');
 const sdRejectBtn     = document.getElementById('sdRejectBtn');
 
 // The backend only lets a chairperson review submissions that are 'submitted'
@@ -453,7 +452,7 @@ const sdReasonGroup    = document.getElementById('sdReasonGroup');
 const sdReasonInput    = document.getElementById('sdReasonInput');
 const sdCharCount      = document.getElementById('sdCharCount');
 
-let currentAction = null; // 'approve', 'return', 'reject'
+let currentAction = null; // 'approve' | 'reject'  (reject requires a reason)
 
 function openModal(action) {
   if (!sdModal) return;
@@ -496,25 +495,6 @@ function openModal(action) {
       sdModalConfirmBtn.classList.add('sd-modal__btn--approve-action');
     }
   } 
-  else if (action === 'return') {
-    if (sdModalIcon) {
-      sdModalIcon.classList.add('sd-modal__icon--return');
-      sdModalIcon.innerHTML = `
-        <svg width="28" height="28" viewBox="0 0 32 32" fill="none">
-          <path d="M16 6V26M16 6L8 14M16 6L24 14" stroke="#0066CC" stroke-width="3" 
-                stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>`;
-    }
-    if (sdModalTitle) sdModalTitle.textContent = 'Return Submission';
-    if (sdModalMessage) sdModalMessage.textContent = 
-      'This submission will be returned to the faculty for revision. Please provide a reason.';
-    if (sdReasonGroup) sdReasonGroup.style.display = 'block';
-    if (sdModalConfirmBtn) {
-      sdModalConfirmBtn.textContent = 'Return Submission';
-      sdModalConfirmBtn.classList.add('sd-modal__btn--return-action');
-      sdModalConfirmBtn.disabled = true; // Enable only when reason is entered
-    }
-  } 
   else if (action === 'reject') {
     if (sdModalIcon) {
       sdModalIcon.classList.add('sd-modal__icon--reject');
@@ -526,15 +506,17 @@ function openModal(action) {
     }
     if (sdModalTitle) sdModalTitle.textContent = 'Reject Submission';
     if (sdModalMessage) sdModalMessage.textContent = 
-      'Are you sure you want to reject this availability submission? The faculty will be notified and need to resubmit.';
-    if (sdReasonGroup) sdReasonGroup.style.display = 'none';
+      'Please tell the faculty why this submission is being rejected. They will be notified with your reason and can revise and resubmit.';
+    if (sdReasonGroup) sdReasonGroup.style.display = 'block';
     if (sdModalConfirmBtn) {
       sdModalConfirmBtn.textContent = 'Reject Submission';
       sdModalConfirmBtn.classList.add('sd-modal__btn--reject-action');
+      sdModalConfirmBtn.disabled = true; // Enable only when a reason is entered
     }
   }
 
   sdModal.style.display = 'flex';
+  if (action === 'reject' && sdReasonInput) sdReasonInput.focus();
 }
 
 function closeModal() {
@@ -548,8 +530,8 @@ if (sdReasonInput && sdCharCount && sdModalConfirmBtn) {
     const len = sdReasonInput.value.trim().length;
     sdCharCount.textContent = len.toString();
     
-    // Enable confirm button only if reason is provided (for Return action)
-    if (currentAction === 'return') {
+    // Enable confirm button only once a reason is provided (Reject)
+    if (currentAction === 'reject') {
       sdModalConfirmBtn.disabled = len === 0;
     }
   });
@@ -557,7 +539,6 @@ if (sdReasonInput && sdCharCount && sdModalConfirmBtn) {
 
 // Button click handlers
 sdApproveBtn?.addEventListener('click', () => openModal('approve'));
-sdReturnBtn?.addEventListener('click', () => openModal('return'));
 sdRejectBtn?.addEventListener('click', () => openModal('reject'));
 
 sdModalCancelBtn?.addEventListener('click', closeModal);
@@ -569,9 +550,9 @@ sdModalConfirmBtn?.addEventListener('click', async () => {
   const action = currentAction;
   const reason = sdReasonInput?.value.trim() || '';
 
-  // Validate reason for return action
-  if (action === 'return' && !reason) {
-    showToast('Please provide a reason for returning', 'error');
+  // A rejection must always come with a reason
+  if (action === 'reject' && !reason) {
+    showToast('Please provide a reason for rejecting', 'error');
     return;
   }
 
@@ -579,9 +560,8 @@ sdModalConfirmBtn?.addEventListener('click', async () => {
   sdModalConfirmBtn.disabled = true;
   let result;
   try {
-    if (action === 'approve')      result = await API.approveSubmission(faculty.id);
-    else if (action === 'return')  result = await API.returnSubmission(faculty.id, reason);
-    else                           result = await API.rejectSubmission(faculty.id, reason);
+    if (action === 'approve') result = await API.approveSubmission(faculty.id);
+    else                      result = await API.rejectSubmission(faculty.id, reason);
   } catch (err) {
     sdModalConfirmBtn.disabled = false;
     showToast(err.message || 'Something went wrong — please try again.', 'error');
@@ -589,7 +569,7 @@ sdModalConfirmBtn?.addEventListener('click', async () => {
   }
 
   const newStatus = result?.submission?.status
-    ?? (action === 'approve' ? 'approved' : action === 'return' ? 'returned' : 'rejected');
+    ?? (action === 'approve' ? 'approved' : 'rejected');
   faculty.status  = newStatus;
   faculty.remarks = result?.submission?.remarks ?? null;
 
@@ -597,8 +577,6 @@ sdModalConfirmBtn?.addEventListener('click', async () => {
   let message = '';
   if (action === 'approve') {
     message = `✓ ${faculty.name}'s submission has been approved`;
-  } else if (action === 'return') {
-    message = `↑ Submission returned to ${faculty.name}`;
   } else if (action === 'reject') {
     message = `✗ ${faculty.name}'s submission has been rejected`;
   }

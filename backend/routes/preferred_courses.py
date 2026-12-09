@@ -117,7 +117,7 @@ def save_submission():
       ]
     }
 
-    A submission can only be edited while status is 'pending'.
+    A submission can only be edited while status is 'pending' or 'rejected' (a rejected one can be fixed and resubmitted).
     """
     user = current_user()
     sem  = _active_semester()
@@ -151,7 +151,7 @@ def save_submission():
         semester_id = sem.id
     ).first()
 
-    if sub and sub.status not in ("pending",):
+    if sub and sub.status not in ("pending", "rejected"):
         return jsonify({
             "error": f"Submission cannot be edited — current status is '{sub.status}'."
         }), 409
@@ -201,7 +201,7 @@ def save_submission():
 def finalize_submission():
     """
     Locks the submission and notifies the chairperson.
-    Status: pending → submitted
+    Status: pending/rejected → submitted
     """
     user = current_user()
     sem  = _active_semester()
@@ -216,7 +216,7 @@ def finalize_submission():
     if not sub:
         return jsonify({"error": "No draft submission found. Please save courses first."}), 404
 
-    if sub.status not in ("pending",):
+    if sub.status not in ("pending", "rejected"):
         return jsonify({
             "error": f"Submission is already '{sub.status}' and cannot be finalized."
         }), 409
@@ -334,6 +334,7 @@ def update_submission_status(submission_id: int):
     """
     body       = request.get_json(silent=True) or {}
     new_status = (body.get("status") or "").strip().lower()
+    remarks    = (body.get("remarks") or "").strip()[:300]   # reason, shown to the faculty on reject
 
     if new_status not in ("approved", "rejected"):
         return jsonify({"error": "Status must be 'approved' or 'rejected'."}), 400
@@ -358,7 +359,10 @@ def update_submission_status(submission_id: int):
         user_id    = sub.faculty_id,
         notif_type = f"preferred_courses_{verb}",
         title      = f"Preferred Courses {verb.capitalize()}",
-        message    = f"Your preferred courses for the {sem_label} were {verb} by the Chairperson.",
+        message    = (
+            f"Your preferred courses for the {sem_label} were {verb} by the Chairperson."
+            + (f" Reason: {remarks}" if remarks and new_status == "rejected" else "")
+        ),
     )
 
     db.session.commit()
