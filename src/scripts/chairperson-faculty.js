@@ -705,7 +705,7 @@ function showPendingModal(pendingCount) {
           <path d="M24 19v10" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
           <circle cx="24" cy="33" r="1.5" fill="currentColor"/>
         </svg>
-        <p class="pending-modal__title" id="pendingModalTitle">CANNOT GENERATE ASSIGNMENT</p>
+        <p class="pending-modal__title" id="pendingModalTitle">MISSING SUBMISSIONS</p>
       </div>
       
       <div class="pending-modal__body">
@@ -713,7 +713,7 @@ function showPendingModal(pendingCount) {
           <strong>${pendingCount}</strong> ${pendingCount === 1 ? 'faculty has' : 'faculty have'} not submitted their availability form for the current semester.
         </p>
         <p class="pending-modal__sub">
-          All faculty members must submit their availability before generating assignments.
+          If you continue, they will not be assigned any courses in this run.
         </p>
         
         <div class="pending-list-header">
@@ -733,16 +733,11 @@ function showPendingModal(pendingCount) {
       </div>
       
       <div class="pending-modal__footer">
-        <button class="pending-modal-btn pending-modal-btn--secondary" id="pendingRemindBtn">
-          <svg width="13" height="13" viewBox="0 0 16 16" fill="none">
-            <path d="M8 1.5C5.24 1.5 3 3.74 3 6.5v4l-1.5 2h13L13 10.5v-4C13 3.74 10.76 1.5 8 1.5Z"
-                  stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>
-            <path d="M6.5 12.5a1.5 1.5 0 003 0" stroke="currentColor" stroke-width="1.4"/>
-          </svg>
-          Send Reminder to All
+        <button class="pending-modal-btn pending-modal-btn--secondary" id="pendingCancelBtn" type="button">
+          Cancel
         </button>
-        <button class="pending-modal-btn pending-modal-btn--primary" id="pendingCloseBtn">
-          Close
+        <button class="pending-modal-btn pending-modal-btn--primary" id="pendingContinueBtn" type="button">
+          Continue anyway
         </button>
       </div>
     </div>
@@ -751,33 +746,20 @@ function showPendingModal(pendingCount) {
   document.body.appendChild(overlay);
   
   // Event handlers
-  document.getElementById('pendingCloseBtn')?.addEventListener('click', () => {
+  const close = () => {
+    document.removeEventListener('keydown', escHandler);
     overlay.classList.remove('pending-modal-overlay--open');
     setTimeout(() => overlay.remove(), 300);
-  });
-  
-  document.getElementById('pendingRemindBtn')?.addEventListener('click', () => {
-    showToast(`Reminder sent to ${pendingCount} ${pendingCount === 1 ? 'faculty member' : 'faculty members'}`);
-    overlay.classList.remove('pending-modal-overlay--open');
-    setTimeout(() => overlay.remove(), 300);
-  });
-  
-  // Close on overlay click
-  overlay.addEventListener('click', e => {
-    if (e.target === overlay) {
-      overlay.classList.remove('pending-modal-overlay--open');
-      setTimeout(() => overlay.remove(), 300);
-    }
-  });
-  
-  // Close on Escape
-  const escHandler = (e) => {
-    if (e.key === 'Escape') {
-      overlay.classList.remove('pending-modal-overlay--open');
-      setTimeout(() => overlay.remove(), 300);
-      document.removeEventListener('keydown', escHandler);
-    }
   };
+  const escHandler = e => { if (e.key === 'Escape') close(); };
+
+  document.getElementById('pendingCancelBtn').addEventListener('click', close);
+  document.getElementById('pendingContinueBtn').addEventListener('click', e => {
+    e.currentTarget.disabled = true;   // no double generation during the fade-out
+    close();
+    runGenSequence();
+  });
+  overlay.addEventListener('click', e => { if (e.target === overlay) close(); });
   document.addEventListener('keydown', escHandler);
 }
 
@@ -902,7 +884,7 @@ document.getElementById('generateBtn')?.addEventListener('click', () => {
   const pendingCount = facultyData.filter(f => !isDemoAccount(f) && !f.hasSubmittedAvailability).length;
 
   if (pendingCount > 0) {
-    // Show modal instead of generating
+    // Warn first; the chairperson can cancel or continue anyway
     showPendingModal(pendingCount);
     return;
   }

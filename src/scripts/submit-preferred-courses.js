@@ -321,45 +321,76 @@ function removeCourse(courseId) {
   renderSelectedCourses();
 }
 
+// True when step 1 left an availability draft that still has to be sent.
+// A rejected/returned one is only re-sent if the faculty member just came
+// through the availability step.
+const cameFromAvailability =
+  new URLSearchParams(window.location.search).get('from') === 'availability';
+
+function availabilityNeedsSubmit(sub) {
+  if (!sub?.slots?.length) return false;
+  if (sub.status === 'pending') return true;
+  return cameFromAvailability && (sub.status === 'returned' || sub.status === 'rejected');
+}
+
 async function submitPreferredCourses() {
-  if (selectedCourses.length === 0) {
-    alert('Please add at least one preferred course before submitting.');
-    return;
-  }
-
-  if (!confirm('Submit your preferred courses? The chairperson will be notified.')) {
-    return;
-  }
-
   const submitBtn = document.getElementById('submitBtn');
+  const label = submitBtn.innerHTML;
+  const restore = () => { submitBtn.disabled = false; submitBtn.innerHTML = label; };
   submitBtn.disabled = true;
-  submitBtn.textContent = 'Submitting...';
 
   try {
-    // Save courses first
-    await API.savePreferredCourses(selectedCourses);
-    
-    // Then finalize
-    await API.finalizePreferredCourses();
+    // Fresh statuses, so a retry skips whatever already went through
+    const availability = (await API.getMyAvailability()).submission;
+    submissionData = await API.getMyPreferredCourses();
 
-    alert('Your preferred courses have been submitted successfully!');
+    const sendAvailability = availabilityNeedsSubmit(availability);
+    const sendCourses = !prefsLocked();
+
+    if (!sendAvailability && !sendCourses) {
+      alert('Your preferred courses were already submitted.');
+      restore();
+      return;
+    }
+    if (sendCourses && selectedCourses.length === 0) {
+      alert('Please add at least one preferred course before submitting.');
+      restore();
+      return;
+    }
+
+    const what = [sendAvailability && 'availability', sendCourses && 'preferred courses']
+      .filter(Boolean).join(' and ');
+    if (!confirm(`Submit your ${what}? The chairperson will be notified and you will not be able to edit them afterwards.`)) {
+      restore();
+      return;
+    }
+    submitBtn.textContent = 'Submitting...';
+
+    if (sendCourses) await API.savePreferredCourses(selectedCourses);
+    if (sendAvailability) await API.finalizeAvailability();
+    if (sendCourses) await API.finalizePreferredCourses();
+
+    alert(`Your ${what} were submitted successfully!`);
     window.location.href = 'dashboard.html';
   } catch (err) {
-    console.error('Failed to submit preferred courses:', err);
+    console.error('Failed to submit:', err);
     alert(err.message || 'Failed to submit. Please try again.');
-    submitBtn.disabled = false;
-    submitBtn.textContent = 'Submit';
+    restore();
   }
 }
 
-// Used by add-availability.html, where one button submits availability + preferences
-window.PreferredCourses = {
-  isLocked: prefsLocked,
-  count: () => selectedCourses.length,
-  saveDraft: () => API.savePreferredCourses(selectedCourses),
-  finalize: () => API.finalizePreferredCourses(),
-  ready: null,   // set below: resolves once the course list has loaded
-};
+// Back to step 1, keeping the courses picked so far as a draft
+async function goBack() {
+  try {
+    await ready;
+    if (!prefsLocked() && selectedCourses.length) {
+      await API.savePreferredCourses(selectedCourses);
+    }
+  } catch (err) {
+    if (!confirm(`Your course list could not be saved (${err.message}). Go back anyway?`)) return;
+  }
+  window.location.href = 'add-availability.html';
+}
 
 // ─────────────────────────────────────────────
 //  EVENT LISTENERS
@@ -371,8 +402,9 @@ document.getElementById('courseSearch')?.addEventListener('input', (e) => {
   renderCourseDropdown();
 });
 document.getElementById('submitBtn')?.addEventListener('click', submitPreferredCourses);
+document.getElementById('backBtn')?.addEventListener('click', goBack);
 
 // ─────────────────────────────────────────────
 //  INIT
 // ─────────────────────────────────────────────
-window.PreferredCourses.ready = loadData();
+const ready = loadData();

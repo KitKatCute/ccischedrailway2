@@ -145,7 +145,7 @@
 
         <div class="af-page-title">
           <h1 class="af-page-title__text">Add Availability &amp; Preferences</h1>
-          <p class="af-page-title__sub">Set your availability, then choose your preferred courses below</p>
+          <p class="af-page-title__sub">Step 1 of 2: set your availability, then choose your preferred courses</p>
         </div>
 
         <!-- Main form card -->
@@ -208,70 +208,15 @@
           <!-- Shown only when availability is finalized (see availability-form.js) -->
           <div class="af-card__footer" id="availFooter" hidden></div>
 
-        </div><!-- /af-card -->
-
-        <!-- Preferred courses card (directly below the availability grid) -->
-        <div class="af-card" id="prefsCard" style="margin-top: 1.5rem;">
-
-          <div class="af-card__header">
-            <p class="af-card__title">PREFERRED COURSES</p>
-            <span class="af-card__slot-badge" id="statusBadge">PENDING</span>
-          </div>
-
-          <div class="af-card__toolbar">
-            <div class="af-hint">
-              <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
-                <circle cx="7" cy="7" r="5.5" stroke="currentColor" stroke-width="1.4"/>
-                <path d="M7 6V10" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
-                <circle cx="7" cy="4.5" r="0.7" fill="currentColor"/>
-              </svg>
-              Search and add courses, then drag to reorder by preference (1 = most preferred)
-            </div>
-          </div>
-
-          <div class="af-card__info" style="border:none; padding-bottom: 0;">
-            <div style="width: 100%;">
-              <label for="courseSearch" style="display: block; font-size: 0.8rem; font-weight: 600; color: #800000; margin-bottom: 0.5rem;">
-                ADD COURSE: <span id="semesterNote" style="color:#777;font-weight:500;"></span>
-              </label>
-              <input type="search" id="courseSearch" placeholder="Search by course code or title"
-                     autocomplete="off" aria-label="Search courses"
-                     style="width: 100%; box-sizing: border-box; padding: 0.6rem 0.8rem; margin-bottom: 0.5rem; border: 1.5px solid #ddd; border-radius: 6px; font-family: 'Raleway', sans-serif; font-size: 0.85rem;" />
-              <div style="display: flex; gap: 0.5rem; align-items: flex-start;">
-                <select id="courseSelect" size="6" style="flex: 1; padding: 0.4rem; border: 1.5px solid #ddd; border-radius: 6px; font-family: 'Raleway', sans-serif; font-size: 0.85rem;">
-                </select>
-                <button class="af-btn af-btn--add" id="addCourseBtn" type="button" style="margin: 0;">
-                  <svg width="13" height="13" viewBox="0 0 14 14" fill="none">
-                    <path d="M7 2V12M2 7H12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
-                  </svg>
-                  Add
-                </button>
-              </div>
-            </div>
-          </div>
-
-          <div style="padding: 1.5rem; min-height: 160px;">
-            <div id="selectedCoursesList" style="display: flex; flex-direction: column; gap: 0.75rem;">
-              <p style="text-align: center; color: #999; font-size: 0.85rem; padding: 2rem;">
-                No courses selected yet. Search and add courses above.
-              </p>
-            </div>
-          </div>
-
-          <!-- One submit for availability + preferences -->
           <div class="af-card__footer">
-            <button class="af-btn af-btn--add" id="addBtn" type="button">
-              <svg width="13" height="13" viewBox="0 0 14 14" fill="none">
-                <path d="M2 7L5.5 10.5L12 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-              </svg>
-              Submit Availability &amp; Preferences
-            </button>
-            <button class="af-btn af-btn--close" id="closeBtn" onclick="window.location.href='dashboard.html'">
+            <button class="af-btn af-btn--add" id="nextBtn" type="button">Next</button>
+            <button class="af-btn af-btn--close" id="closeBtn" type="button" onclick="window.location.href='dashboard.html'">
               Close
             </button>
           </div>
 
-        </div><!-- /prefs card -->
+        </div><!-- /af-card -->
+
 
       </div><!-- /page-body -->
     </div><!-- /content-area -->
@@ -283,7 +228,6 @@
   <script src="../scripts/notif-badge.js"></script>
   <script src="../scripts/availability-utils.js"></script>
   <script src="../scripts/availability-form.js"></script>
-  <script src="../scripts/submit-preferred-courses.js"></script>
   <script src="../scripts/responsive.js"></script>
 </body>
 </html>

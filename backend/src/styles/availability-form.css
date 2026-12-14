@@ -634,3 +634,5 @@
 .af-locked-link:hover {
   text-decoration: underline;
 }
+
+.af-card__footer[hidden] { display: none; }

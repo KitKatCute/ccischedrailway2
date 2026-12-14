@@ -244,74 +244,45 @@ function selectionsToSlots(selections) {
 }
 
 // ─────────────────────────────────────────────
-//  ADD BUTTON — save new slot via API
+//  NEXT BUTTON — save a draft, then go to course preferences
+//  (the final submit happens on submit-preferred-courses.html)
 // ─────────────────────────────────────────────
-const addBtn = document.getElementById('addBtn');
-if (addBtn) {
-  addBtn.addEventListener('click', async () => {
-    const prefs = window.PreferredCourses;   // present on the combined page
-    if (prefs?.ready) await prefs.ready;
+const NEXT_PAGE = 'submit-preferred-courses.html?from=availability';
 
-    const availLocked = isFinalized();
-    const prefsLocked = !!prefs?.isLocked();
+const nextBtn = document.getElementById('nextBtn');
+if (nextBtn) {
+  nextBtn.addEventListener('click', async () => {
+    const label = nextBtn.textContent;
+    nextBtn.disabled = true;
+    nextBtn.textContent = 'Saving...';
 
-    if (availLocked && (!prefs || prefsLocked)) {
-      alert('Your availability and preferences were already submitted.');
-      return;
-    }
-
-    // ── 1. Validate everything before saving anything ──
-    let payloadSlots = null;
-    if (!availLocked) {
-      const selections = gatherSelections();
-      if (!selections.length) {
-        alert('Please tick your availability in the timetable first.');
-        return;
-      }
-      // Any days and hours are fine (different hours per day, gaps between times).
-      // Each run of ticked times is stored as its own slot but shown as one availability.
-      const newSlots = selectionsToSlots(selections);
-      payloadSlots = newSlots.map((sl, i) => AvailabilityUtils.toPayload(sl, i + 1));
-    }
-    if (prefs && !prefsLocked && prefs.count() === 0) {
-      alert('Please add at least one preferred course below.');
-      return;
-    }
-
-    const what = prefs ? 'availability and preferred courses' : 'availability';
-    if (!window.confirm(`Submit your ${what}? The chairperson will be notified and you will not be able to edit them afterwards.`)) return;
-
-    addBtn.disabled = true;
-    const label = addBtn.innerHTML;
-    addBtn.textContent = 'Submitting...';
-
-    let step = 'availability';
     try {
-      // Latest saved state must still allow changes before replacing it
-      if (!availLocked) {
-        await fetchAvailability();
-        if (isFinalized()) throw new Error('Your availability has been finalized and can no longer be changed.');
-        await API.saveAvailability(payloadSlots);        // replaces any earlier slots
+      // Latest saved state decides whether the grid can still be changed
+      await fetchAvailability();
+      if (!isFinalized()) {
+        const selections = gatherSelections();
+        if (!selections.length) {
+          alert('Please tick your availability in the timetable first.');
+          nextBtn.disabled = false;
+          nextBtn.textContent = label;
+          return;
+        }
+        // Each run of ticked times is stored as its own slot
+        const slots = selectionsToSlots(selections);
+        await API.saveAvailability(slots.map((sl, i) => AvailabilityUtils.toPayload(sl, i + 1)));
       }
-      if (prefs && !prefsLocked) {
-        step = 'preferred courses';
-        await prefs.saveDraft();
-      }
-      if (!availLocked) {
-        step = 'availability';
-        await API.finalizeAvailability();
-      }
-      if (prefs && !prefsLocked) {
-        step = 'preferred courses';
-        await prefs.finalize();
-      }
-      alert(`Your ${what} were submitted successfully!`);
-      window.location.href = prefs ? 'dashboard.html' : 'submit-preferred-courses.html';
+      window.location.href = NEXT_PAGE;
     } catch (err) {
-      alert(`Could not submit your ${step}: ${err.message}`);
-      addBtn.disabled = false;
-      addBtn.innerHTML = label;
+      alert('Could not save your availability: ' + err.message);
+      nextBtn.disabled = false;
+      nextBtn.textContent = label;
     }
+  });
+
+  // Re-enable the button if the browser's Back button restores this page
+  window.addEventListener('pageshow', () => {
+    nextBtn.disabled = false;
+    nextBtn.textContent = 'Next';
   });
 }
 
